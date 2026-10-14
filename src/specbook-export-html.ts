@@ -192,6 +192,10 @@ const filterLinks = (index: LinkIndex, paths: Map<SpecObject, string>): FilterEn
     })
 }
 
+/*  the part of the document to render: the entire one for the screen, or
+    for print (the PDF) its body without the ToC, and the ToC alone  */
+export type DocumentPart = "screen" | "body" | "toc"
+
 /*  render the entire specification into a self-contained HTML document,
     with the build-time pre-assembled stylesheet embedded inline, the
     artifact timestamps aggregated into min(Created)/max(Modified),
@@ -202,7 +206,7 @@ const filterLinks = (index: LinkIndex, paths: Map<SpecObject, string>): FilterEn
     Mermaid/D2 diagrams rendered in the theme colors  */
 export const renderHtml = async (specification: Spec, config?: Schema,
     tocPages?: Map<string, number>, css?: string, options: ExportOptions = {},
-    verbose?: Verbose, print = false): Promise<string> => {
+    verbose?: Verbose, part: DocumentPart = "screen"): Promise<string> => {
     /*  pre-render the configured diagrams as scaled embeddable SVGs
         (except for the omitted ones, which hence leave no trace at all)  */
     const omit     = options.omit ?? new Set<OmitAspect>()
@@ -214,7 +218,7 @@ export const renderHtml = async (specification: Spec, config?: Schema,
 
     /*  pre-optimize the embedded images (downscaled and re-encoded)
         and judge the raster ones for their treatment on the dark theme  */
-    const images  = await optimizeImages(specification, print, verbose)
+    const images  = await optimizeImages(specification, part !== "screen", verbose)
     const rasters = await analyzeImages(specification, verbose)
 
     /*  pre-render the embedded Mermaid/D2 diagrams (except the omitted ones)
@@ -302,14 +306,14 @@ export const renderHtml = async (specification: Spec, config?: Schema,
         /*  the client-side scripts of the widgets and the side panel of
             the table of contents serve the screen only, so print (the
             PDF) neither carries nor runs them  */
-        const screen = !print
+        const screen = part === "screen"
         return render("Document", { Document: {
             title:       documentTitle(specification).title,
             lang,
             theme:       documentThemeStyle(specification),
             css:         safe((css ?? stylesheet()) + (rendered !== null ? `\n${rendered.css}` : "") + omitCss),
             themescript: safe(themeScript),
-            titlepage:   title !== undefined ?
+            titlepage:   part !== "toc" && title !== undefined ?
                 safe(renderTitlePage(title,
                     formatDate(created), formatDate(modified))) : "",
             search:      screen ? safe(searchScript()) : "",
@@ -321,13 +325,13 @@ export const renderHtml = async (specification: Spec, config?: Schema,
             maximize:    screen ? safe(maximizeScript) : "",
             info:        screen && info !== null ? safe(infoScript(info, spec)) : "",
             realtime:    screen && options.realtime === true ? safe(realtimeScript) : "",
-            toc:         entries.length > 0 ? safe(render("Toc", { Toc: { entries } })) : "",
+            toc:         part !== "body" && entries.length > 0 ? safe(render("Toc", { Toc: { entries } })) : "",
             tocpanel:    screen && entries.length > 0 ?
                 safe(renderTocPanel(objects,
                     title !== undefined, doc !== undefined)) : "",
             tocscript:   screen && entries.length > 0 ? safe(tocPanelScript) : "",
-            doc:         doc !== undefined ? safe(render("Doc", { Doc: { diagram: safe(doc) } })) : "",
-            artifacts:   safe(artifacts.map((artifact) => renderArtifact(artifact)).join(""))
+            doc:         part !== "toc" && doc !== undefined ? safe(render("Doc", { Doc: { diagram: safe(doc) } })) : "",
+            artifacts:   part !== "toc" ? safe(artifacts.map((artifact) => renderArtifact(artifact)).join("")) : ""
         } })
     })
 }

@@ -1177,8 +1177,10 @@ missing browser failing the export before the specification is
 even parsed) and post-processes it with `pdf-lib`: header/footer
 decoration, a vertical brand bar drawn onto the left edge of every page,
 and a hierarchical PDF outline. The page numbers of the table of
-contents are found by a bounded fixpoint iteration of at most three
-rendering passes, as the number column itself shifts the pagination.
+contents are found by paginating the body just once and the table of
+contents apart from it, merged in front of the body behind a title page
+(a bounded fixpoint iteration of at most three passes of the table of
+contents alone, as the number column itself shifts its pagination).
 
 The `describe` command outputs `src/specbook-format.md` verbatim,
 followed by a "SpecBook Project Instantiation" section pointing to the

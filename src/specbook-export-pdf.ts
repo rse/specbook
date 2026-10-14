@@ -7,14 +7,14 @@
 import * as fs
     from "node:fs"
 
-import type { PDFDocument, PDFArray, PDFRef }
+import type { PDFDocument, PDFPage, PDFArray, PDFRef }
     from "pdf-lib"
 import type { LaunchOptions }
     from "playwright"
 
 import { escapeHtml, paperSetup, paperLength, paperSizeDefault }
     from "./specbook-export-common.js"
-import type { OutlineEntry }
+import type { OutlineEntry, DocumentPart }
     from "./specbook-export-html.js"
 import type { ThemeMapping }
     from "./specbook-theme.js"
@@ -26,9 +26,8 @@ type Heading = { title: string, subtitle?: string, logo: string }
 
 /*  extract the per-anchor page numbers from a Chromium-generated PDF,
     which records the internal link targets as named PDF destinations  */
-const anchorPages = async (pdf: Uint8Array): Promise<Map<string, number>> => {
-    const { PDFDocument, PDFName, PDFDict, PDFArray, PDFRef } = await import("pdf-lib")
-    const doc     = await PDFDocument.load(pdf)
+const anchorPages = async (doc: PDFDocument): Promise<Map<string, number>> => {
+    const { PDFName, PDFDict, PDFArray, PDFRef } = await import("pdf-lib")
     const indexes = new Map<string, number>(doc.getPages().map((page, index) => [ page.ref.toString(), index + 1 ]))
 
     /*  map every named destination onto the page number of its target  */
@@ -253,10 +252,34 @@ export const requireBrowser = async (verbose: Verbose): Promise<LaunchOptions> =
     can oscillate instead of ever reaching a stable rendering  */
 const tocPasses = 3
 
+/*  the placeholder origin of the ToC links while it is paginated apart
+    from the body (Chromium drops internal links without their target)  */
+const tocOrigin = "https://toc.invalid/"
+
+/*  turn the placeholder links of the merged ToC pages back into
+    internal links onto the named destinations of the body  */
+const relinkPages = async (pages: PDFPage[]) => {
+    const { PDFName, PDFDict, PDFString, PDFHexString } = await import("pdf-lib")
+    for (const page of pages) {
+        const annots = page.node.Annots()
+        if (annots === undefined)
+            continue
+        for (let i = 0; i < annots.size(); i++) {
+            const annot  = annots.lookup(i, PDFDict)
+            const action = annot.lookupMaybe(PDFName.of("A"), PDFDict)
+            const uri    = action?.lookupMaybe(PDFName.of("URI"), PDFString, PDFHexString)?.decodeText()
+            if (uri === undefined || !uri.startsWith(`${tocOrigin}#`))
+                continue
+            annot.delete(PDFName.of("A"))
+            annot.set(PDFName.of("Dest"), PDFName.of(uri.slice(tocOrigin.length + 1)))
+        }
+    }
+}
+
 /*  render a self-contained HTML document into a PDF via Playwright,
-    re-rendering the HTML with the discovered ToC page numbers  */
+    paginating the body just once and the ToC apart from it  */
 export const htmlToPdf = async (
-    renderHtmlPass: (tocPages?: Map<string, number>) => Promise<string>,
+    renderHtmlPass: (part: DocumentPart, tocPages?: Map<string, number>) => Promise<string>,
     heading:        Heading,
     outline:        OutlineEntry[],
     titlePage:      boolean,
@@ -275,13 +298,20 @@ export const htmlToPdf = async (
     const browser = await chromium.launch(await requireBrowser(verbose))
     try {
         const page = await browser.newPage()
+        const { PDFDocument } = await import("pdf-lib")
 
         /*  render an HTML document into a paginated PDF  */
         const renderPdf = async (html: string,
-            options: NonNullable<Parameters<typeof page.pdf>[0]> = {}) => {
+            options: NonNullable<Parameters<typeof page.pdf>[0]> = {}, external = false) => {
             await page.setContent(html, { waitUntil: "load", timeout: 0 })
             await page.evaluate(() => document.fonts.ready)
-            return page.pdf({
+            if (external)
+                await page.evaluate((origin) => {
+                    document.querySelectorAll("a[href^='#']").forEach((a) => {
+                        a.setAttribute("href", origin + a.getAttribute("href"))
+                    })
+                }, tocOrigin)
+            return PDFDocument.load(await page.pdf({
                 format:            paper,
                 margin:            {
                     top:    paperLength(setup, margin.top),
@@ -291,55 +321,62 @@ export const htmlToPdf = async (
                 printBackground:   true,
                 preferCSSPageSize: true,
                 ...options
-            })
+            }))
         }
 
-        /*  determine the ToC page numbers via a fixpoint iteration:
-            paginate undecorated, extract the per-anchor pages, and
-            re-render until the HTML is stable (bounded to "tocPasses"
-            passes), as the ToC page number column itself can shift
-            the pagination  */
-        verbose("determining ToC page numbers")
-        let html   = await renderHtmlPass()
-        let plain  = await renderPdf(html)
-        let stable = false
-        for (let i = 0; i < tocPasses && !stable; i++) {
-            const next = await renderHtmlPass(await anchorPages(plain))
-            stable = next === html
-            if (!stable) {
-                html  = next
-                plain = await renderPdf(html)
+        /*  paginate the body just once  */
+        verbose("paginating document body")
+        const merged = await renderPdf(await renderHtmlPass("body"))
+
+        /*  paginate the ToC apart, with the page numbers of the body
+            shifted by the page count of the ToC itself (found via a
+            fixpoint iteration bounded to "tocPasses" passes), and merge
+            it in front of the body (right behind a title page)  */
+        const front = titlePage ? 1 : 0
+        if (outline.length > 0) {
+            verbose("paginating table of contents")
+            const anchors  = await anchorPages(merged)
+            const paginate = async (count: number) => renderPdf(await renderHtmlPass("toc",
+                new Map<string, number>(Array.from(anchors,
+                    ([ anchor, number ]) => [ anchor, number > front ? number + count : number ]))), {}, true)
+            let count = 0
+            let toc   = await paginate(count)
+            for (let i = 0; i < tocPasses && toc.getPageCount() !== count; i++) {
+                count = toc.getPageCount()
+                toc   = await paginate(count)
             }
+
+            /*  report an unconverged iteration, as the ToC then carries the
+                page numbers of a pagination other than the final one and
+                would otherwise ship silently wrong page numbers  */
+            if (toc.getPageCount() !== count)
+                verbose(`the ToC page numbers did not stabilize within ${literal(tocPasses)} ` +
+                    "passes -- they can be off by a page", "none")
+
+            /*  the merge keeps the named destinations of the body  */
+            const pages = await merged.copyPages(toc, toc.getPageIndices())
+            pages.forEach((copy, i) => { merged.insertPage(front + i, copy) })
+            await relinkPages(pages)
         }
 
-        /*  report an unconverged iteration, as the ToC then carries the
-            page numbers of a pagination other than the final one and
-            would otherwise ship silently wrong page numbers  */
-        if (!stable)
-            verbose(`the ToC page numbers did not stabilize within ${literal(tocPasses)} ` +
-                "passes -- they can be off by a page", "none")
-
-        /*  render the final document, decorated with header/footer  */
-        const decorated = await renderPdf(html, {
+        /*  decorate all pages except a title page with header/footer, as
+            a document of empty pages laid over them (counting all pages)  */
+        verbose("decorating pages with header and footer")
+        const count      = merged.getPageCount()
+        const decoration = await renderPdf("<!DOCTYPE html><html><head><style>" +
+            "div { height: 1px } div + div { break-before: page }</style></head><body>" +
+            "<div></div>".repeat(count) + "</body></html>", {
             displayHeaderFooter: true,
+            printBackground:     false,
             ...decorationTemplates(heading, css, theme,
                 paperLength(setup, margin.left), paperLength(setup, margin.right))
         })
-
-        /*  a title page carries no header/footer: as Chromium decorates
-            all pages unconditionally, swap the first page of the
-            identically paginated undecorated document (left over from
-            the ToC page number iteration) into the decorated document
-            *in place*, which keeps the decorated document's link
-            destinations (and hence the internal hyperlinks) intact  */
-        const { PDFDocument } = await import("pdf-lib")
-        const merged = await PDFDocument.load(decorated)
-        if (titlePage) {
-            const source    = await PDFDocument.load(plain)
-            const [ first ] = await merged.copyPages(source, [ 0 ])
-            merged.removePage(0)
-            merged.insertPage(0, first)
-        }
+        if (decoration.getPageCount() !== count)
+            throw new Error(`page decoration paginated into ${decoration.getPageCount()} ` +
+                `instead of ${count} pages`)
+        const indices  = merged.getPageIndices().slice(front)
+        const overlays = await merged.embedPages(indices.map((index) => decoration.getPage(index)))
+        indices.forEach((index, i) => { merged.getPage(index).drawPage(overlays[i]) })
 
         /*  attach the document outline for the viewer side-bar  */
         verbose("attaching PDF outline (bookmarks)")
