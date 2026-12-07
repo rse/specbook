@@ -8,9 +8,6 @@ import * as fs                   from "node:fs"
 import * as os                   from "node:os"
 import * as path                 from "node:path"
 import { createHash }            from "node:crypto"
-import { Readable }              from "node:stream"
-import { pipeline }              from "node:stream/promises"
-import { type ReadableStream as WebReadableStream } from "node:stream/web"
 import { fileURLToPath }         from "node:url"
 
 import { glob }                  from "glob"
@@ -295,8 +292,7 @@ const fetchGithub = async (ref: Ref & { kind: "github" }, options: RemoteOptions
     await ensure(root, floating, `github:${spec}`, options, async (tmp) => {
         const url      = `https://codeload.github.com/${ref.user}/${ref.repo}/tar.gz/${ref.ref}`
         const response = await download(url, githubHeaders())
-        await pipeline(Readable.fromWeb(response.body as unknown as WebReadableStream),
-            extractTar({ cwd: tmp, strip: 1 }))
+        await extractTar({ input: response.body as ReadableStream<Uint8Array>, cwd: tmp, strip: 1 })
     })
     return { root, resolved: `github:${spec}` }
 }
