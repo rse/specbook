@@ -2,6 +2,13 @@
 ChangeLog
 =========
 
+1.6.7 (2026-12-07)
+------------------
+
+-   UPDATE [code, infr]: Upgrade NPM Dependencies
+    Upgrades the NPM dependencies (`tar` 8, `glob` 15, `@d2lang/d2` 0.3.0, and others) and hands
+    the downloaded GitHub tarball straight to `tar` for the extraction of `github:` references.
+
 1.6.6 (2026-11-25)
 ------------------
 
