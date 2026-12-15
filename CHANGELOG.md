@@ -2,15 +2,12 @@
 ChangeLog
 =========
 
-1.6.8 (2026-12-15)
+1.6.7 (2026-12-15)
 ------------------
 
 -   UPDATE [infr]: Upgrade NPM Dependencies
     Upgrades the NPM dependencies (`@d2lang/d2` 0.4.0, `playwright` 1.66.0, `marked`, `tar`,
     `glob`, `@rse/gradia`, `fastify`, and others).
-
-1.6.7 (2026-12-07)
-------------------
 
 -   UPDATE [code, infr]: Upgrade NPM Dependencies
     Upgrades the NPM dependencies (`tar` 8, `glob` 15, `@d2lang/d2` 0.3.0, and others) and hands
