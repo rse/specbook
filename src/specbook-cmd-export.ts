@@ -23,7 +23,7 @@ import { themeColors, themeToneDefault, themeStylesheet, themeMapping }
 import { renderAst, type AstFormat } from "./specbook-export-ast.js"
 import { renderMarkdown, type MarkdownRebase }
     from "./specbook-export-md.js"
-import { renderHtml, htmlOutline, titlePageObject }
+import { renderHtml, htmlOutline, titlePageObject, type DocumentPart }
     from "./specbook-export-html.js"
 import { htmlToPdf, requireBrowser } from "./specbook-export-pdf.js"
 import { literal, type Verbose }     from "./specbook-verbose.js"
@@ -248,8 +248,8 @@ const renderFormat = async (
     else {
         /*  the PDF export (like print in general) always uses the light
             theme, so its decoration colors are the light mapping, too  */
-        const pass = (tocPages?: Map<string, number>) =>
-            renderHtml(specification, config, tocPages, css, { omit: options.omit }, verbose, true)
+        const pass = (part: DocumentPart, tocPages?: Map<string, number>) =>
+            renderHtml(specification, config, tocPages, css, { omit: options.omit }, verbose, part)
         return htmlToPdf(pass,
             { ...documentTitle(specification), logo: documentLogo(specification) },
             htmlOutline(specification, config), titlePageObject(specification) !== undefined,
