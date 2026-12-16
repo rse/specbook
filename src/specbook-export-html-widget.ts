@@ -327,6 +327,22 @@ export const tocPanelScript = textframe`
         const list    = panel.querySelector("div.toc-list")
         const links   = Array.from(panel.querySelectorAll("a"))
         const targets = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))))
+
+        /*  tell whether a target lies at or below a viewport position, by the
+            box of its top-level section where that lies on one side of it,
+            as measuring the target itself would force the layout of a
+            section skipped by "content-visibility" (see the stylesheet)  */
+        const sections = targets.map((el) => el?.closest("article > section") ?? null)
+        const below = (k, y) => {
+            if (sections[k] !== null) {
+                const box = sections[k].getBoundingClientRect()
+                if (box.top >= y)
+                    return true
+                if (box.bottom < y)
+                    return false
+            }
+            return targets[k].getBoundingClientRect().top >= y
+        }
         let active = null
         const reveal = () => {
             const top = active.getBoundingClientRect().top - list.getBoundingClientRect().top
@@ -338,18 +354,43 @@ export const tocPanelScript = textframe`
                 window.removeEventListener("scroll", spy)
                 return
             }
+            /*  the target tops are monotonic (document order): binary-search
+                the first one at or below the viewport top instead of
+                measuring all of them, skipping the absent and hidden ones
+                (checked without their layout, if the browser supports it)  */
+            const skip = (target) => target === null ||
+                !(target.checkVisibility?.() ?? target.getClientRects().length > 0)
             let current = null
-            for (let i = 0; i < targets.length; i++) {
-                if (targets[i] === null || targets[i].getClientRects().length === 0)
+            let lo = 0
+            let hi = targets.length - 1
+            let first = targets.length
+            while (lo <= hi) {
+                const mid = (lo + hi) >> 1
+                let k = mid
+                while (k <= hi && skip(targets[k]))
+                    k++
+                if (k > hi) {
+                    hi = mid - 1
                     continue
-                const top = targets[i].getBoundingClientRect().top
-                if (top >= -1 && top < window.innerHeight) {
-                    current = links[i]
-                    break
                 }
-                if (top >= window.innerHeight)
-                    break
-                current = links[i]
+                if (below(k, -1)) {
+                    first = k
+                    hi = mid - 1
+                }
+                else
+                    lo = k + 1
+            }
+            let next = first
+            while (next < targets.length && skip(targets[next]))
+                next++
+            if (next < targets.length && !below(next, window.innerHeight))
+                current = links[next]
+            else {
+                let prev = first - 1
+                while (prev >= 0 && skip(targets[prev]))
+                    prev--
+                if (prev >= 0)
+                    current = links[prev]
             }
             if (current === active)
                 return
