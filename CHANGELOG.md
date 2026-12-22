@@ -2,6 +2,13 @@
 ChangeLog
 =========
 
+1.6.8 (2026-12-23)
+------------------
+
+-   IMPROVEMENT [code, docs]: Reference Matrix in Schema Configuration Export
+    The `-S`/`--schema` document carries a `META: Reference Matrix` artifact, which counts the
+    references between all object kinds across all artifacts and artifact kinds.
+
 1.6.7 (2026-12-15)
 ------------------
 

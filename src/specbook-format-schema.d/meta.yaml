@@ -26,6 +26,13 @@
 #       artifact (configured with neither name nor id), which any
 #       number of level 1 objects of its kind match.
 #
+#   -   The diagram of an ARTIFACT-KIND is local to it, so
+#       META: Reference Matrix carries the one diagram of all object
+#       kinds which also shows the references across the artifact kinds,
+#       while the diagram of META: Title stays at the level of the
+#       artifacts. It is a matrix, as a graph with a line per reference
+#       is unreadable at this scale.
+#
 #   -   The object kinds of an artifact are listed flat below it, as the
 #       nesting of a schema configuration is unbounded, while a schema
 #       bounds it: the PARENT reference of an object kind names the
@@ -90,6 +97,29 @@
             desc: The theme color tone, optionally followed by the complement color tone (else derived).
             value: /^#[0-9a-fA-F]{6}(\s+#[0-9a-fA-F]{6})?$/
             optional: true
+
+-   kind: META
+    name: Reference Matrix
+    id:   RM
+    file: 01-META-RM-Reference-Matrix.md
+    desc: >
+        The reference matrix of the schema configuration, counting the
+        references from every artifact or object kind (row) to every
+        artifact or object kind (column), across all artifacts and
+        artifact kinds.
+    optional: true
+    diagram:
+        type: matrix
+        nodes: "[[ARTIFACT:*]], [[OBJECT-KIND:*]]"
+        edges: "[[REFERENCE:*]]"
+        edgeTarget: TARGET
+        links: []
+        onlyConnected: true
+        ordered: true
+        nest:
+            parent: true
+        config:
+            mark-violation: false
 
 -   kind: ARTIFACT-KIND
     file: 10-ARTIFACT-KINDS.md

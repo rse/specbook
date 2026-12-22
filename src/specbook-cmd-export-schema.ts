@@ -259,7 +259,8 @@ const titleElaboration =
 
 /*  generate the Markdown sources of the specification describing a
     schema configuration (against the meta schema configuration): the
-    title artifact and one (recurring) ARTIFACT-KIND artifact per
+    title artifact, the reference matrix artifact (across all
+    artifact kinds), and one (recurring) ARTIFACT-KIND artifact per
     artifact kind, holding one ARTIFACT object per artifact, the
     OBJECT-KIND objects flat below their artifact (in
     pre-order, named after their kind, qualified by the parent kind on
@@ -282,7 +283,8 @@ const generateSources = (config: Schema, meta: Schema, files: string[],
             o.paren = paren
         return o
     }
-    const title = metaObject("META", "Title", "TI")
+    const title  = metaObject("META", "Title", "TI")
+    const matrix = metaObject("META", "Reference Matrix", "RM")
     const kinds = new Map<string, SpecObject>()
     const metas = new Map<SchemaObject, SpecObject>()
     const props = new Map<SpecObject, { chain: SchemaObject[], prop: SchemaProperty, targets: SchemaObject[] }>()
@@ -321,9 +323,16 @@ const generateSources = (config: Schema, meta: Schema, files: string[],
         walk(schema)
     }
 
+    /*  the reference relationships (one per target), as the pairs of the
+        artifacts they lead from and to, where the matrix is present
+        only if there is any relationship to show  */
+    const references = Array.from(props.values()).flatMap(({ chain, targets }) =>
+        targets.map((target) => ({ from: chain[0], to: (chains.get(target) ?? [ target ])[0] })))
+
     /*  the references among the meta objects, shortest unique from
         their referencing object (resolved through the final index)  */
-    const spec: Spec = { artifacts: [ title, ...kinds.values() ].map((o) =>
+    const heads = [ title, ...(references.length > 0 ? [ matrix ] : []), ...kinds.values() ]
+    const spec: Spec = { artifacts: heads.map((o) =>
         ({ created: now, modified: now, objects: [ o ] })) }
     const index = buildLinkIndex(spec)
     const ref   = (target: SpecObject, from: SpecObject): string =>
@@ -351,8 +360,10 @@ const generateSources = (config: Schema, meta: Schema, files: string[],
     const configMd = (value: unknown): string | undefined =>
         value !== undefined ? codeMd(flatten(value).join(", ")) : undefined
 
-    /*  the title: the document properties and the abstract  */
-    const stats = configStatistics(config)
+    /*  the title: the document properties and the abstract, where the
+        reference relationships are the REFERENCE objects of the document  */
+    const stats         = configStatistics(config)
+    const relationships = Array.from(props.values()).filter(({ targets }) => targets.length > 0).length
     push(title, [
         [ "TITLE",    "Schema Configuration" ],
         [ "SUBTITLE", labelsMd ],
@@ -362,8 +373,22 @@ const generateSources = (config: Schema, meta: Schema, files: string[],
     title.description = {
         description: `The schema configuration ${labelsMd} specifies ${plural(kinds.size, "artifact kind")} ` +
             `with ${plural(config.length, "artifact")}, ${plural(stats.objects - config.length, "object kind")}, ` +
-            `and ${plural(stats.links, "reference relationship")}.`,
+            `and ${plural(relationships, "reference relationship")}.`,
         elaboration: titleElaboration
+    }
+
+    /*  the reference matrix: its figures across all artifact kinds  */
+    const inside = references.filter(({ from, to }) => from === to).length
+    const across = references.filter(({ from, to }) => from.kind !== to.kind).length
+    matrix.description = {
+        description: "The matrix counts the references from the artifact or object kind of a row to the " +
+            "artifact or object kind of a column, grouped by artifact, where the artifacts and object " +
+            "kinds without any reference are left out.",
+        elaboration: `It covers ${plural(references.length, "reference")} stemming from ` +
+            `${plural(relationships, "reference relationship")}, as a relationship counts once per ` +
+            `artifact or object kind it references: ${inside} within an artifact, ` +
+            `${references.length - inside - across} between artifacts of the same artifact kind, and ` +
+            `${across} between artifact kinds.`
     }
 
     /*  the artifact kinds: their artifacts  */
@@ -464,18 +489,21 @@ const generateSources = (config: Schema, meta: Schema, files: string[],
         o.description = { description: escapeDesc(prop.desc ?? `The property \`${prop.name}\`.`) }
     }
 
-    /*  render the title artifact and the (recurring) artifact kind
-        artifacts into the Markdown sources of their configured files,
-        timestamped with the oldest and the latest configuration file  */
+    /*  render the title artifact, the reference matrix artifact, and the
+        (recurring) artifact kind artifacts into the Markdown sources of
+        their configured files, timestamped with the oldest and the
+        latest configuration file  */
     const times    = files.map((file) => fs.statSync(file).mtime.getTime())
     const created  = formatTimestamp(new Date(Math.min(...times)))
     const modified = formatTimestamp(new Date(Math.max(...times)))
     const source   = (objects: SpecObject[]): SourceFile => ({
-        file: meta.find((schema) => schema.kind === objects[0].kind)?.file ?? `${objects[0].kind}.md`,
+        file: meta.find((schema) => schema.kind === objects[0].kind && schema.id === objects[0].paren)?.file ??
+            `${objects[0].kind}.md`,
         text: `---\nCreated:  ${created}\nModified: ${modified}\n---\n\n` +
             objects.map((o) => renderObjectMd(o, 1)).join("\n\n") + "\n"
     })
-    return [ source([ title ]), ...(kinds.size > 0 ? [ source(Array.from(kinds.values())) ] : []) ]
+    return [ source([ title ]), ...(references.length > 0 ? [ source([ matrix ]) ] : []),
+        ...(kinds.size > 0 ? [ source(Array.from(kinds.values())) ] : []) ]
 }
 
 /*  generate the specification describing the effective schema

@@ -259,7 +259,7 @@ API.
         schema configuration (copied to `dst/specbook-format-meta.yaml`
         at build time, never assembled into the standard one),
         describing a schema configuration itself: the `META: Title`
-        artifact and the recurring `ARTIFACT-KIND` artifact holding
+        and `META: Reference Matrix` artifacts and the recurring `ARTIFACT-KIND` artifact holding
         the `ARTIFACT`, `OBJECT-KIND`, `PROPERTY`, and `REFERENCE`
         object kinds
 -   `etc/`: the tool configurations (`eslint.mjs`, `eslint-yaml.mjs`, `markdownlint.yaml`,
@@ -687,7 +687,12 @@ while every artifact states just its own figures: object kinds,
 associations, and the other artifacts they reach into), and
 the artifact-level overview graph --
 `deep`, the artifacts nested into their artifact kind boxes, the edges
-lifted onto the boxes -- as the "Diagram of Contents") and one level 1
+lifted onto the boxes -- as the "Diagram of Contents"), a
+`META: Reference Matrix` artifact (left out without any reference
+relationship: the counts of the references within an artifact, between
+artifacts of the same artifact kind, and between artifact kinds, and the
+`matrix` diagram counting the `REFERENCE` edges among the artifacts and
+object kinds having any, partitioned by artifact), and one level 1
 `ARTIFACT-KIND` object per artifact kind, all matching the recurring
 `ARTIFACT-KIND` artifact of the meta schema configuration and residing
 in its one file (its artifacts and a `local` graph

@@ -307,7 +307,9 @@ Options:
     title page with the configuration references, the SpecBook version,
     and the counts of the artifact kinds, artifacts, object kinds, and
     reference relationships, an artifact-level overview graph as the
-    "Diagram of Contents", and one top-level `ARTIFACT-KIND` artifact per
+    "Diagram of Contents", a `META: Reference Matrix` artifact
+    (counting the references between all object kinds across all artifacts
+    and artifact kinds), and one top-level `ARTIFACT-KIND` artifact per
     artifact kind (with a graph of its artifacts and object kinds),
     every artifact and object kind
     (with its file, name pattern, optionality, `referenced`/`coverage`
