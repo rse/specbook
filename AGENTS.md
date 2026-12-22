@@ -315,6 +315,7 @@ npm start build            # lint + build-cmd
 npm start build-cmd        # tsc, stylus+postcss, and the asset copies (all into dst/)
 npm start lint             # eslint on src/*.ts and src/specbook-format-schema.d/*.yaml, markdownlint-cli2 on src/specbook-format.md and plugin/skills/*/*.md
 npm start sample           # sample-broadcast + sample-sample + sample-pm + sample-query
+npm start browser          # download the Chromium of the installed Playwright version, if absent (run by the PDF-exporting samples)
 npm start sample-broadcast # lint smp/broadcast/, export it into all formats, and describe it
 npm start sample-sample    # lint smp/sample/ and export it into HTML and PDF
 npm start sample-pm        # lint smp/pm/ (against "pm") and export it into HTML and PDF
