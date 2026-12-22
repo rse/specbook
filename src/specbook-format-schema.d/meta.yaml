@@ -133,6 +133,7 @@
         type: graph
         nodes: "[[ARTIFACT:*]], [[OBJECT-KIND:*]]"
         edges: "[[REFERENCE:*]]"
+        edgeTarget: TARGET
         local: true
         nest:
             properties:
@@ -155,6 +156,7 @@
                 type: hub
                 nodes: "[[ARTIFACT:*]], [[OBJECT-KIND:*]]"
                 edges: "[[REFERENCE:*]]"
+                edgeTarget: TARGET
                 labeled: true
             props:
                 -   name: ORIGIN
@@ -204,6 +206,7 @@
                         type: hub
                         nodes: "[[ARTIFACT:*]], [[OBJECT-KIND:*]]"
                         edges: "[[REFERENCE:*]]"
+                        edgeTarget: TARGET
                         labeled: true
                     props:
                         -   name: ORIGIN

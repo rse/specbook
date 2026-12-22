@@ -9,6 +9,10 @@ ChangeLog
     The `-S`/`--schema` document carries a `META: Reference Matrix` artifact, which counts the
     references between all object kinds across all artifacts and artifact kinds.
 
+-   BUGFIX [code]: Missing Reference Targets in Schema Configuration Export
+    The artifact kind graphs and the hub diagrams of the `-S`/`--schema` document draw an edge to
+    every target of a reference instead of to the first one only.
+
 1.6.7 (2026-12-15)
 ------------------
 
