@@ -2,7 +2,7 @@
 ChangeLog
 =========
 
-1.6.8 (2026-12-23)
+1.7.0 (2026-12-23)
 ------------------
 
 -   IMPROVEMENT [code, docs]: Reference Matrix in Schema Configuration Export
