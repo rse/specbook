@@ -10,7 +10,7 @@ import type nunjucks            from "nunjucks"
 
 import type { SpecArtifact, SpecObject, SpecProperty, SpecDescription }
     from "./specbook-format-spec.js"
-import type { SchemaObject, SchemaFormat }
+import type { SchemaObject, SchemaProperty, SchemaFormat }
     from "./specbook-format-schema.js"
 import { resolveUnique, expandReferences, type LinkIndex }
     from "./specbook-link.js"
@@ -130,19 +130,19 @@ marked.use({ tokenizer: { inlineText (src) {
     description popup keys of the schema nodes, description popup keys
     of the objects, and omitted aspects (all set by "withDocument")  */
 let linker:      ((text: string, compact: boolean) => string) | null = null
-let anchors:     Map<SpecObject, string> | null       = null
-let members:     Map<string, ValueExpr> | null        = null
-let schemas:     Map<SpecObject, SchemaObject> | null = null
-let diagrams:    Map<SpecObject, string> | null       = null
-let images:      Map<string, string> | null           = null
-let rasters:     Map<string, boolean> | null          = null
-let embedded:    Map<string, DiagramVariants> | null  = null
-let listings:    ListingRenderer | null               = null
-let levels:      Map<SpecObject, number> | null       = null
-let coverages:   Map<SpecObject, Coverage[]> | null   = null
-let infoKeys:    Map<SchemaObject, string> | null     = null
-let infoObjects: Map<SpecObject, string> | null       = null
-let omits:       Set<OmitAspect> | null               = null
+let anchors:     Map<SpecObject, string> | null        = null
+let members:     Map<SchemaProperty, ValueExpr> | null = null
+let schemas:     Map<SpecObject, SchemaObject> | null  = null
+let diagrams:    Map<SpecObject, string> | null        = null
+let images:      Map<string, string> | null            = null
+let rasters:     Map<string, boolean> | null           = null
+let embedded:    Map<string, DiagramVariants> | null   = null
+let listings:    ListingRenderer | null                = null
+let levels:      Map<SpecObject, number> | null        = null
+let coverages:   Map<SpecObject, Coverage[]> | null    = null
+let infoKeys:    Map<SchemaObject, string> | null      = null
+let infoObjects: Map<SpecObject, string> | null        = null
+let omits:       Set<OmitAspect> | null                = null
 
 /*  the per-document rendering state, plus the document language
     selecting the smart typography quote style and the rationale keyword
@@ -151,7 +151,7 @@ export type DocumentState = {
     lang:        string | undefined
     linker:      (text: string, compact: boolean) => string
     anchors:     Map<SpecObject, string>
-    members:     Map<string, ValueExpr> | null
+    members:     Map<SchemaProperty, ValueExpr> | null
     schemas:     Map<SpecObject, SchemaObject> | null
     diagrams:    Map<SpecObject, string> | null
     images:      Map<string, string>
@@ -390,7 +390,8 @@ marked.use({ renderer: { code (token) {
     space (like a long value expression) breaks there, ahead of breaking
     inside a word (the last resort of the stylesheet)  */
 marked.use({ renderer: { codespan (token) {
-    return `<code>${escapeHtml(token.text).replace(/([,;|])(?=.)/g, "$1<wbr>")}</code>`
+    const parts = token.text.split(/(?<=[,;|])(?=.)/)
+    return `<code>${parts.map((part) => escapeHtml(part)).join("<wbr>")}</code>`
 } } })
 
 /*  strip the fenced code blocks of a diagram language or a code listing
@@ -492,8 +493,9 @@ const literalMembers = (expr: ValueExpr): string[] =>
 
 /*  collect the properties of the schema configuration constrained by
     literal members (an "enum(...)", a "tags(...)", or a "list(...)"
-    with such alternatives), keyed by object kind and property name  */
-export const collectMembers = (nodes: SchemaObject[], result: Map<string, ValueExpr>) => {
+    with such alternatives), keyed by their schema nodes, as the same
+    object kind can be configured differently below several artifacts  */
+export const collectMembers = (nodes: SchemaObject[], result: Map<SchemaProperty, ValueExpr>) => {
     for (const schema of nodes) {
         for (const property of schema.props ?? []) {
             if (property.value === undefined)
@@ -501,7 +503,7 @@ export const collectMembers = (nodes: SchemaObject[], result: Map<string, ValueE
             try {
                 const expr = compileValueExpr(property.value)
                 if (literalMembers(expr).length > 0)
-                    result.set(`${schema.kind} ${property.name}`, expr)
+                    result.set(property, expr)
             }
             catch {
                 /*  an invalid expression is the concern of lint  */
@@ -519,11 +521,12 @@ export const collectMembers = (nodes: SchemaObject[], result: Map<string, ValueE
     value, rendered from the embedded image contents (as for a
     description), not from the markup; an absent property renders as the
     marker telling it apart from a property given with an empty value  */
-const inlineValue = (kind: string, property: SpecProperty | undefined) => {
+const inlineValue = (object: SpecObject, property: SpecProperty | undefined) => {
     if (property === undefined)
         return safe("<span class=\"value-absent\"></span>")
     const { key, value, embedding } = property
-    const expr = members?.get(`${kind} ${key}`)
+    const node = schemas?.get(object)?.props?.find((prop) => prop.name === key)
+    const expr = node !== undefined ? members?.get(node) : undefined
     const text = stripEmbeddings(value)
     const embeddings = renderEmbeddings(value, embedding ?? [])
         .map((content) => `<div class="embedding">${content}</div>`).join("")
@@ -545,7 +548,7 @@ const inlineValue = (kind: string, property: SpecProperty | undefined) => {
 const inlineProperties = (object: SpecObject, properties: SpecProperty[]) =>
     properties.map((property) => ({ key: property.key,
         info: infoKeyOf(object), infopath: infoRefOf(object),
-        value: inlineValue(object.kind, object.properties.includes(property) ? property : undefined) }))
+        value: inlineValue(object, object.properties.includes(property) ? property : undefined) }))
 
 /*  resolve the format configuration of the kind of an object  */
 const formatOf = (object: SpecObject): SchemaFormat | undefined =>
@@ -586,7 +589,7 @@ const tableShape = (children: SpecObject[]) => {
         names : names.filter((name) => used.includes(name))
     const keys   = [ ...known, ...used.filter((key) => !names.includes(key)) ]
     return { keys, desc: children.some((child) =>
-        child.description !== undefined || child.children.length > 0) }
+        child.description !== undefined || child.children.length > 0 || coverages?.has(child) === true) }
 }
 
 /*  provide the children of an object taking part in the regular document
@@ -631,13 +634,14 @@ const renderChildren = (object: SpecObject, level: number, concise: boolean): st
             renderTable(group, maxColumnsOf(group[0]))).join("")
 
 /*  render the description cell of a table row: the description of the
-    object followed by its recursively rendered children (implicitly or
-    explicitly concise groups as nested sub-tables, explicitly complex
+    object, its reference coverage, and its recursively rendered children
+    (implicitly or explicitly concise groups as nested sub-tables, explicitly complex
     ones as regular nested object renderings pressed into the cell);
     a cell left without any content renders as the absent marker,
     exactly like a property cell of a not given property  */
 const renderCell = (child: SpecObject): string => {
     let html = child.description !== undefined ? renderDescription(child.description) : ""
+    html += coverageOf(child).toString()
     html += renderChildren(child, 6, true)
     return html.trim() !== "" ? html : "<span class=\"value-absent\"></span>"
 }
@@ -705,7 +709,7 @@ const renderTable = (children: SpecObject[], maxColumns: number): string => {
             by the longest word of its values and its header, so a column
             of short values (like a kind) yields room  */
         const values = children.map((child) => scoped(child, () => keys.map((key) =>
-            inlineValue(child.kind, child.properties.find((property) => property.key === key)))))
+            inlineValue(child, child.properties.find((property) => property.key === key)))))
         const base   = 0.8 * lineChars / (keys.length + (desc ? 2 : 0))
         const shares = keys.map((key, k) => columnShare(
             Math.max(longestWord(key), ...values.map((row) => longestWord(String(row[k])))), base))
@@ -752,7 +756,7 @@ const renderChunkedTable = (children: SpecObject[], keys: string[], desc: boolea
     const size  = Math.max(1, maxColumns - 1)
     const parts = children.map((child) => scoped(child, () => {
         const cells = keys.map((key) => ({ key, desc: false, span: 1,
-            value: inlineValue(child.kind, child.properties.find((property) => property.key === key)) }))
+            value: inlineValue(child, child.properties.find((property) => property.key === key)) }))
         if (desc)
             cells.push({ key: "Description", desc: true, span: 1,
                 value: safe(renderCell(child)) })

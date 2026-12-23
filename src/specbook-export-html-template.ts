@@ -240,7 +240,7 @@ const templates = {
 
     /*  <Table/>  */
     "Table": textframe`
-        <table class="objects"{% if Table.fold %} data-fold-height="{{ Table.fold }}"{% endif %}>
+        <table class="objects"{% if Table.fold is defined %} data-fold-height="{{ Table.fold }}"{% endif %}>
             <thead>
                 <tr>
                     <th class="object-kind"><span{% if Table.info %} data-info="{{ Table.info }}" data-info-path="{{ Table.infopath }}"{% endif %}>{{ Table.head }}</span></th>
@@ -262,7 +262,7 @@ const templates = {
 
     /*  <TableChunked/>  */
     "TableChunked": textframe`
-        <table class="objects"{% if Table.fold %} data-fold-height="{{ Table.fold }}"{% endif %}>
+        <table class="objects"{% if Table.fold is defined %} data-fold-height="{{ Table.fold }}"{% endif %}>
             <thead>
                 <tr>
                     <th class="object-kind"><span{% if Table.info %} data-info="{{ Table.info }}" data-info-path="{{ Table.infopath }}"{% endif %}>{{ Table.head }}</span></th>
@@ -290,7 +290,7 @@ const templates = {
 
     /*  <TableCompact/>  */
     "TableCompact": textframe`
-        <table class="objects"{% if Table.fold %} data-fold-height="{{ Table.fold }}"{% endif %}>
+        <table class="objects"{% if Table.fold is defined %} data-fold-height="{{ Table.fold }}"{% endif %}>
             <thead>
                 <tr>
                     <th class="object-kind"><span{% if Table.info %} data-info="{{ Table.info }}" data-info-path="{{ Table.infopath }}"{% endif %}>{{ Table.head }}</span></th>

@@ -113,8 +113,19 @@ export const loadProjectFile = (file: string): Project => {
             message:  "invalid YAML syntax: " + err.message.replace(/ at line \d+, column \d+(?::\n[\s\S]*)?$/, "")
         })
 
-    /*  an empty or comment-only file carries no entries at all  */
-    const result = v.safeParse(ProjectEntries, doc.errors.length === 0 ? (doc.toJS() ?? {}) : {})
+    /*  convert the YAML (an unresolvable alias is noticed here only), where
+        an empty or comment-only file carries no entries at all  */
+    let raw: unknown = {}
+    if (doc.errors.length === 0) {
+        try {
+            raw = doc.toJS() ?? {}
+        }
+        catch (err) {
+            diagnostics.push({ file, line: 1, column: 1, severity: "error",
+                message: "invalid YAML content: " + (err instanceof Error ? err.message : String(err)) })
+        }
+    }
+    const result = v.safeParse(ProjectEntries, raw)
     if (!result.success)
         for (const issue of result.issues) {
             const keys  = (issue.path ?? []).map((item) => item.key as string | number)

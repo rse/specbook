@@ -37,8 +37,9 @@ export type SpecObject = {
 
 /*  the description of an object: statement, rationale (up to the end of
     its paragraph), elaboration (the blocks following the rationale), and
-    the contents of its embedded image files (one entry per file, those
-    of the statement first and those of the elaboration second)  */
+    the contents of its embedded image, diagram source, and source code
+    files (one entry per file, those of the statement first and those of
+    the elaboration second)  */
 export type SpecDescription = {
     description:       string
     rationale?:        string
@@ -47,7 +48,8 @@ export type SpecDescription = {
 }
 
 /*  a key/value property of an object, with the contents of the
-    image files embedded into its value (one entry per file)  */
+    image, diagram source, and source code files embedded into its value
+    (one entry per file)  */
 export type SpecProperty = {
     key:               string
     value:             string

@@ -221,7 +221,8 @@ const npmConfig = (cwd: string): Record<string, string | boolean> => {
         }
         for (const [ key, value ] of Object.entries(parseIni(text)) as [ string, unknown ][])
             if (typeof value === "string")
-                config[key] = value.replace(/\$\{([^}]+)\}/g, (_, name: string) => process.env[name] ?? "")
+                config[key] = value.replace(/\$\{([^${}?]+)(\?)?\}/g, (reference, name: string, optional?: string) =>
+                    process.env[name] ?? (optional !== undefined ? "" : reference))
             else if (typeof value === "boolean")
                 config[key] = value
     }
@@ -235,15 +236,14 @@ const npmConfig = (cwd: string): Record<string, string | boolean> => {
 
 /*  the options of the npm registry client: the npm configuration, our
     own cache (never the one of npm), the fetch mode (the cache only,
-    resp. always revalidated), and a packument cache spanning the
-    process, as a packument hardly changes within it  */
-const packumentCache = new Map<string, pacote.Packument>()
+    resp. always revalidated), and a packument cache spanning a single
+    fetch only, as it bypasses the fetch mode and never expires  */
 const npmOptions = (options: RemoteOptions): pacote.Options => ({
     ...npmConfig(options.cwd),
-    cache:        path.join(cacheDir, "npm", "_cacache"),
-    offline:      options.fetch === "never",
-    preferOnline: options.fetch === "always",
-    packumentCache
+    cache:          path.join(cacheDir, "npm", "_cacache"),
+    offline:        options.fetch === "never",
+    preferOnline:   options.fetch === "always",
+    packumentCache: new Map<string, pacote.Packument>()
 })
 
 /*  a fetched package: the directory of its extracted content and its
@@ -290,7 +290,8 @@ const fetchGithub = async (ref: Ref & { kind: "github" }, options: RemoteOptions
     const spec     = `${ref.user}/${ref.repo}#${ref.ref}`
     const root     = path.join(cacheDir, "github", ref.user, ref.repo, encodeURIComponent(ref.ref))
     await ensure(root, floating, `github:${spec}`, options, async (tmp) => {
-        const url      = `https://codeload.github.com/${ref.user}/${ref.repo}/tar.gz/${ref.ref}`
+        const gitRef   = ref.ref.split("/").map((segment) => encodeURIComponent(segment)).join("/")
+        const url      = `https://codeload.github.com/${ref.user}/${ref.repo}/tar.gz/${gitRef}`
         const response = await download(url, githubHeaders())
         await extractTar({ input: response.body as ReadableStream<Uint8Array>, cwd: tmp, strip: 1 })
     })

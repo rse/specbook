@@ -256,7 +256,7 @@
                                 A property allowed on the objects of the kind, with
                                 its value constraint and its flags.
                             optional: true
-                            props:
+                            props: &property-props
                                 -   name: ORIGIN
                                     desc: >
                                         The schema configuration file(s) contributing
@@ -294,11 +294,11 @@
                             desc: >
                                 A reference-valued property allowed on the objects
                                 of the kind, drawn as an edge from the object kind
-                                to every object kind its `TARGET` names.
+                                to every artifact or object kind its `TARGET` names.
                             optional: true
                             format:
                                 type: compact
-                            props:
+                            props: &reference-props
                                 -   name: ORIGIN
                                     desc: >
                                         The schema configuration file(s) contributing
@@ -346,89 +346,14 @@
                         A property allowed on the artifact itself, with
                         its value constraint and its flags.
                     optional: true
-                    props:
-                        -   name: ORIGIN
-                            desc: >
-                                The schema configuration file(s) contributing
-                                the property (present when several files are merged).
-                            optional: true
-                        -   name: OPTIONAL
-                            desc: Whether the property may be absent (`optional`).
-                            value: enum(true,false)
-                        -   name: VALUE
-                            desc: The value constraint of the property (`value`).
-                            optional: true
-                        -   name: UNIQUE
-                            desc: >
-                                The uniqueness of the value among the sibling objects
-                                (`unique`): `true`, or the expression selecting the values.
-                            optional: true
-                        -   name: PRESENT
-                            desc: >
-                                The presence of the value among the sibling objects
-                                (`present`): `true`, or the expression selecting the values.
-                            optional: true
-                        -   name: LOCAL
-                            desc: Whether the referenced objects have to lie below the parent object (`local`).
-                            value: enum(true)
-                            optional: true
-                        -   name: SYMMETRIC
-                            desc: Whether the referenced objects have to reference back (`symmetric`).
-                            value: enum(true)
-                            optional: true
-                        -   name: ACYCLIC
-                            desc: Whether the references must not form a cycle (`acyclic`).
-                            value: enum(true)
-                            optional: true
+                    props: *property-props
                 -   kind: REFERENCE
                     desc: >
                         A reference-valued property allowed on the artifact
                         itself, drawn as an edge from the artifact to every
-                        object kind its `TARGET` names.
+                        artifact or object kind its `TARGET` names.
                     optional: true
                     format:
                         type: compact
-                    props:
-                        -   name: ORIGIN
-                            desc: >
-                                The schema configuration file(s) contributing
-                                the property (present when several files are merged).
-                            optional: true
-                        -   name: OPTIONAL
-                            desc: Whether the property may be absent (`optional`).
-                            value: enum(true,false)
-                        -   name: VALUE
-                            desc: The value constraint of the property (`value`).
-                            optional: true
-                        -   name: TARGET
-                            desc: The artifacts and object kinds the value constraint references.
-                            value: list([[ARTIFACT:*]], [[OBJECT-KIND:*]])
-                        -   name: ARITY
-                            desc: >
-                                The cardinality of the reference: `1` (a single required
-                                reference), `0..1` (a single optional one), `1..n` (a
-                                required list), or `0..n` (an optional list).
-                            value: enum(1,0..1,1..n,0..n)
-                        -   name: UNIQUE
-                            desc: >
-                                The uniqueness of the value among the sibling objects
-                                (`unique`): `true`, or the expression selecting the values.
-                            optional: true
-                        -   name: PRESENT
-                            desc: >
-                                The presence of the value among the sibling objects
-                                (`present`): `true`, or the expression selecting the values.
-                            optional: true
-                        -   name: LOCAL
-                            desc: Whether the referenced objects have to lie below the parent object (`local`).
-                            value: enum(true)
-                            optional: true
-                        -   name: SYMMETRIC
-                            desc: Whether the referenced objects have to reference back (`symmetric`).
-                            value: enum(true)
-                            optional: true
-                        -   name: ACYCLIC
-                            desc: Whether the references must not form a cycle (`acyclic`).
-                            value: enum(true)
-                            optional: true
+                    props: *reference-props
 

@@ -76,7 +76,7 @@
                         Comma-separated references to the FUNCTIONAL-REQUIREMENTS objects the
                         entity supports, i.e. whose behavior needs the information it carries,
                         tracing the requirements into the data model.
-                    value: list([[FR.*]])
+                    value: list([[FR.REQUIREMENT:*]])
                     optional: true
                 -   name: USE-CASES
                     desc: >
@@ -203,7 +203,7 @@
         permitted transitions between them over its lifetime, making the forbidden moves as explicit
         as the allowed ones.
     optional: true
-    refs: >
+    refs: |
         -   Shlaer/Mellor: Object Lifecycles: Modeling the World in States (1992)
         -   Harel: Statecharts: A Visual Formalism for Complex Systems (1987),
             https://doi.org/10.1016/0167-6423(87)90035-9

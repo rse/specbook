@@ -10,7 +10,7 @@ import { globSync, hasMagic } from "glob"
 
 /*  whether a base directory pattern is a glob pattern (instead of a literal path)  */
 export const isPattern = (pattern: string): boolean =>
-    hasMagic(pattern, { windowsPathsNoEscape: process.platform === "win32" })
+    hasMagic(pattern, { magicalBraces: true, windowsPathsNoEscape: process.platform === "win32" })
 
 /*  expand the base directory patterns into the base directories, in
     pattern order and alphabetically within a pattern, where a literal

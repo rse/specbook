@@ -53,7 +53,8 @@ export const serveMcp = async (verbose: VerboseSink): Promise<void> => {
         "or is no longer fresh, \"always\": ignoring the download cache; default: \"auto\")")
     const gitignore = z.boolean().optional().describe("skip the artifact files excluded by the Git " +
         "exclude rules (the \".gitignore\" files, \"info/exclude\", and the global excludes " +
-        "file), treating such a file exactly like an absent one (default: false)")
+        "file), silently if all artifacts of such a file are optional, else reporting it as " +
+        "an error (default: false)")
     const sample    = z.boolean().optional().describe("scaffold a sample object per allowed object kind " +
         "into the artifact files, with placeholder values satisfying the schema configuration " +
         "(default: false)")

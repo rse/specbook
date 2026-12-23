@@ -44,15 +44,19 @@
 #   | UXUI: Dialog Storyboard (DS)           |     |      |      |     |  X  |      |     |     |
 #   | UXUI: Visual Design (VD)               |     |      |      |     |  X  |  X   |     |     |
 #   | -------------------------------------- | --- | ---- | ---- | --- | --- | ---- | --- | --- |
+#   | ARCH: Architecture Tenets (AT)         |     |      |      |     |     |      |     |  X  |
+#   | ARCH: Architecture Patterns (AP)       |     |      |      |     |     |      |     |  X  |
 #   | ARCH: Context View (CV)                |     |      |      |     |     |      |     |  X  |
 #   | ARCH: Functionality View (FV)          |     |      |      |     |     |      |     |  X  |
+#   | ARCH: Runtime View (RV)                |     |      |      |     |     |      |     |  X  |
+#   | ARCH: Concurrency View (CO)            |     |      |      |     |     |      |     |  X  |
 #   | ARCH: Technology Stack (TS)            |     |      |      |     |     |      |     |  X  |
 #   | ARCH: Development Aspects (DA)         |     |      |      |     |     |      |     |  X  |
-#   | ARCH: Concurrency View (CO)            |     |      |      |     |     |      |     |  X  |
 #   | ARCH: Deployment View (DV)             |     |      |      |     |     |      |     |  X  |
 #   | ARCH: Operations View (OV)             |     |      |      |     |     |      |     |  X  |
 #   | ARCH: Quality Perspectives (QP)        |     |      |      |     |     |      |     |  X  |
 #   | ARCH: Design Decisions (DD)            |     |      |      |     |     |      |     |  X  |
+#   | ARCH: Code Patterns (CP)               |     |      |      |     |     |      |     |  X  |
 #   | -------------------------------------- | --- | ---- | ---- | --- | --- | ---- | --- | --- |
 #   | TEST: Test Cases (TC)                  |     |      |      |     |     |      |  X  |     |
 #

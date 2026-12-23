@@ -24,6 +24,11 @@ import { literal, type Verbose }
 /*  the document heading rendered into the page decoration  */
 type Heading = { title: string, subtitle?: string, logo: string }
 
+/*  decode the name of a PDF destination back into its anchor, as Chromium
+    percent-encodes the non-ASCII characters of the anchor  */
+const destinationAnchor = (name: string): string =>
+    name.replace(/(?:%[89A-F][0-9A-F])+/g, (part) => decodeURIComponent(part))
+
 /*  extract the per-anchor page numbers from a Chromium-generated PDF,
     which records the internal link targets as named PDF destinations  */
 const anchorPages = async (pdf: Uint8Array): Promise<Map<string, number>> => {
@@ -40,7 +45,7 @@ const anchorPages = async (pdf: Uint8Array): Promise<Map<string, number>> => {
             const target = dest instanceof PDFArray ? dest.get(0) : undefined
             const page   = target instanceof PDFRef ? indexes.get(target.toString()) : undefined
             if (page !== undefined)
-                pages.set(name.decodeText(), page)
+                pages.set(destinationAnchor(name.decodeText()), page)
         }
     }
     return pages
@@ -64,7 +69,7 @@ const addOutline = async (doc: PDFDocument, entries: OutlineEntry[]) => {
                 continue
             const page = dest.get(0)
             if (page instanceof PDFRef && live.has(page.toString()))
-                targets.set(name.decodeText(), dest)
+                targets.set(destinationAnchor(name.decodeText()), dest)
         }
     }
 

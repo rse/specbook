@@ -53,6 +53,14 @@ const writeStream = (stream: NodeJS.WriteStream, data: Buffer | string): Promise
 const writeStdout = (data: Buffer | string): Promise<void> => writeStream(process.stdout, data)
 const writeStderr = (data: Buffer | string): Promise<void> => writeStream(process.stderr, data)
 
+/*  end the process silently once the consumer closed the pipe (any
+    other write error is already reported through the write callback)  */
+for (const stream of [ process.stdout, process.stderr ])
+    stream.on("error", (err: NodeJS.ErrnoException) => {
+        if (err.code === "EPIPE")
+            process.exit(1)
+    })
+
 /*  write a command result to the output file or stdout  */
 const writeOutput = async (output: string, data: Buffer | string,
     cmd: string, verbose: VerboseSink): Promise<void> => {

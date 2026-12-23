@@ -90,9 +90,9 @@
 #   -   The issues (the change requests, the problems, and the
 #       off-specifications) form the "ISSUE" object kind of the Change
 #       Log, as the home of everything which happened instead of being
-#       planned: a risk which occurred refers to it through "CAUSED-BY",
-#       the decision on it names the ceremony taking it, and the
-#       affected objects of all other artifacts are referenced, which is
+#       planned: an issue names the occurred risk it was caused by
+#       ("CAUSED-BY") and the ceremony deciding on it ("DECIDED-BY"), and
+#       the affected objects of all other artifacts are referenced, which is
 #       why the Change Log closes the artifact chain.
 #
 #   -   The stakeholders are parties, too, instead of a roster of their
@@ -231,6 +231,7 @@
                     schedule and the budget being fixed per iteration.
                 -   `Hybrid`:     The phases and the milestones are predictive, while the
                     construction inside them runs in iterations.
+
                 Omitted where it is not stated, as the schedule carries either.
             value: enum(Predictive,Agile,Hybrid)
             optional: true
@@ -403,6 +404,7 @@
                         -   `Consult`:     The party is asked for its view before the decisions concerning it.
                         -   `Involve`:     The party takes part in the work concerning it.
                         -   `Collaborate`: The party shares the decisions and their consequences.
+
                         Omitted where the power/interest grid alone implies it.
                     value: enum(Inform,Consult,Involve,Collaborate)
                     optional: true
@@ -673,6 +675,7 @@
                         -   `Test`:          The deliverable is executed against test cases (software, a service).
                         -   `Demonstration`: The recipient performs with the deliverable (a manual, a training).
                         -   `Audit`:         A third party checks the deliverable against a standard.
+
                         Omitted where the criteria imply the method.
                     value: enum(Review,Test,Demonstration,Audit)
                     optional: true
@@ -1076,10 +1079,12 @@
                         -   `Avoid`:    The plan is changed so that the threat cannot occur.
                         -   `Reduce`:   The probability or the impact is lowered beforehand.
                         -   `Transfer`: The impact is shifted onto a third party (contract, insurance).
+
                         For an opportunity one of:
                         -   `Exploit`:  The plan is changed so that the opportunity surely occurs.
                         -   `Enhance`:  The probability or the impact is raised beforehand.
                         -   `Share`:    The benefit is shared with a third party better placed to seize it.
+
                         For either one of:
                         -   `Accept`:   The risk is taken as it is and merely watched.
                         -   `Escalate`: The risk is beyond the project, its response is owned by
@@ -1107,7 +1112,7 @@
         criteria), each raised by someone, owned by someone, analyzed for its impact on the
         scope, the schedule, and the budget, decided at a ceremony, and tracked to its
         resolution, so that every deviation from the plan is a recorded decision instead of a
-        silent drift, and where an occurred risk names the issue it caused.
+        silent drift, and where an issue names the occurred risk it was caused by.
     optional: true
     refs: >
         -   PMI: A Guide to the Project Management Body of Knowledge (PMBOK Guide), 7th ed.: Project Work Performance Domain (2021),

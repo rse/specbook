@@ -217,11 +217,11 @@ const optionValue = (ctx: DiagramContext, diagram: SchemaDiagram, node: SpecObje
 /*  the explicit top-down order of a node of an "ordered" diagram: the
     members of a container share one row (which Gradia wraps), while the
     top-level nodes stack in document order, a synthetic container taking
-    the position of its first member (a "matrix" or "tree" knows no
-    container rows, so there every node takes its own position)  */
+    the position of its first member (a "matrix", "tree", or "gantt" knows
+    no container rows, so there every node takes its own position)  */
 const nodeOrder = (positions: Map<SpecObject, number>, nesting: DiagramNesting, type: DiagramType,
     node: SpecObject): number => {
-    if (nesting.parentOf.has(node) && type !== "matrix" && type !== "tree")
+    if (nesting.parentOf.has(node) && type !== "matrix" && type !== "tree" && type !== "gantt")
         return 0
     let order = positions.get(node) ?? Number.MAX_SAFE_INTEGER
     for (const [ member, container ] of nesting.parentOf)
@@ -1056,6 +1056,83 @@ const addPseudoStates = (ctx: DiagramContext, object: SpecObject, automaton: Sch
     return pseudo
 }
 
+/*  select the node objects and the edge objects (default: none) of a
+    diagram, with the edge objects never acting as nodes themselves,
+    where a "local" diagram keeps only the matches of its patterns below
+    the object itself (as the patterns match corpus-wide), and where
+    a "sequence" diagram without "nodes" takes its participants from
+    its messages instead (see "deriveDiagram")  */
+const selectObjects = (index: LinkIndex, object: SpecObject, diagram: SchemaDiagram, type: DiagramType,
+    errors: DiagramError[]): { nodes: SpecObject[], edgeObjects: SpecObject[] } => {
+    let nodes       = type === "sequence" && diagram.nodes === undefined ? [] :
+        deriveNodes(index, object, diagram, errors)
+    let edgeObjects = diagram.edges !== undefined ? resolvePatterns(index, errors, diagram.edges, "edges") : []
+    if (diagram.local === true) {
+        const below = (match: SpecObject) => chainOf(index, match).includes(object)
+        nodes       = nodes.filter(below)
+        edgeObjects = edgeObjects.filter(below)
+    }
+    const edgeSet = new Set<SpecObject>(edgeObjects)
+    return { nodes: nodes.filter((node) => !edgeSet.has(node)), edgeObjects }
+}
+
+/*  drop the nodes of a diagram which take no part in its relation  */
+const filterNodes = (diagram: SchemaDiagram, type: DiagramType, nodes: SpecObject[],
+    edges: DiagramEdge[], nesting: DiagramNesting): SpecObject[] => {
+    /*  the "onlyConnected" filtering keeps only the nodes with at
+        least one incident edge (sensible for all diagrams except the
+        "hub" and "grid" ones), and the containers enclosing such a node  */
+    if (diagram.onlyConnected === true && type !== "hub" && type !== "grid") {
+        const connected = endsOf(edges)
+        for (const node of Array.from(connected))
+            for (let p = nesting.parentOf.get(node); p !== undefined; p = nesting.parentOf.get(p))
+                connected.add(p)
+        nodes = nodes.filter((node) => connected.has(node))
+    }
+
+    /*  a "matrix" diagram keeps a container as a row and column only
+        where it takes part in the relation itself, as a mere grouping
+        object (like a requirement group) would yield an empty row and
+        column, while it still names the partition of its members  */
+    if (type === "matrix") {
+        const ends = endsOf(edges)
+        nodes = nodes.filter((node) => !nesting.containers.has(node) || ends.has(node))
+    }
+    return nodes
+}
+
+/*  validate the options of the "petri" and "gantt" diagrams (rejecting
+    them on all other ones), yielding the places of a "petri" diagram  */
+const validateOptions = (ctx: DiagramContext, diagram: SchemaDiagram, type: DiagramType,
+    nodes: SpecObject[], edges: DiagramEdge[], errors: DiagramError[]): Set<SpecObject> | undefined => {
+    /*  a "petri" diagram takes the objects matching its "places" patterns
+        as its places and all other nodes as its transitions (without
+        "places", Gradia infers them from the arcs), where the "tokens"
+        and "capacity" options name properties of the places  */
+    let places: Set<SpecObject> | undefined
+    if (type === "petri" && diagram.places !== undefined) {
+        places = new Set(resolvePatterns(ctx.index, errors, diagram.places, "places"))
+        validatePetri(ctx, diagram, nodes, edges, places, errors)
+    }
+    else
+        for (const field of [ "places", "tokens", "capacity" ] as const)
+            if (diagram[field] !== undefined)
+                errors.push({ reason: type === "petri" ?
+                    `"petri" diagram cannot carry a "${field}" configuration without a "places" one` :
+                    `"${type}" diagram cannot carry a "${field}" configuration` })
+
+    /*  a "gantt" diagram takes the nodes as its tasks (a node without a
+        duration being a milestone) and the edges as their dependencies,
+        where the "duration" and "start" options name properties of the tasks  */
+    if (type === "gantt")
+        validateGantt(ctx, diagram, nodes, edges, errors)
+    else
+        for (const field of [ "duration", "start" ] as const)
+            if (diagram[field] !== undefined)
+                errors.push({ reason: `"${type}" diagram cannot carry a "${field}" configuration` })
+    return places
+}
+
 /*  derive the Gradia spec of a single object from its "diagram:"
     schema configuration and its optional "automaton:" one (the
     returned spec is absent whenever the configured diagram situation
@@ -1067,23 +1144,11 @@ const deriveDiagram = (ctx: DiagramContext, object: SpecObject, diagram: SchemaD
     const type   = diagram.type ?? "graph"
     const errors = new Array<DiagramError>()
 
-    /*  determine the node objects and the edge objects (default: none),
-        with the edge objects never acting as nodes themselves, where a
-        "local" diagram keeps only the matches of its patterns below
-        the object itself (as the patterns match corpus-wide), and where
-        a "sequence" diagram without "nodes" takes its participants from
-        its messages instead (see below)  */
-    let nodes       = type === "sequence" && diagram.nodes === undefined ? [] :
-        deriveNodes(index, object, diagram, errors)
-    let edgeObjects = diagram.edges !== undefined ? resolvePatterns(index, errors, diagram.edges, "edges") : []
-    if (diagram.local === true) {
-        const below = (match: SpecObject) => chainOf(index, match).includes(object)
-        nodes       = nodes.filter(below)
-        edgeObjects = edgeObjects.filter(below)
-    }
-    const edgeSet = new Set<SpecObject>(edgeObjects)
-    nodes         = nodes.filter((node) => !edgeSet.has(node))
-    const nodeSet = new Set<SpecObject>(nodes)
+    /*  select the node objects and the edge objects  */
+    const selected    = selectObjects(index, object, diagram, type, errors)
+    const edgeObjects = selected.edgeObjects
+    let   nodes       = selected.nodes
+    const nodeSet     = new Set<SpecObject>(nodes)
 
     /*  derive the edges of the diagram, with the message kinds and the
         timing constraints known to a "sequence" diagram only  */
@@ -1144,51 +1209,9 @@ const deriveDiagram = (ctx: DiagramContext, object: SpecObject, diagram: SchemaD
     if ((type === "layer" || type === "slice") && diagram.ordered === true)
         errors.push({ reason: `"${type}" diagram cannot carry an "ordered" configuration` })
 
-    /*  the "onlyConnected" filtering keeps only the nodes with at
-        least one incident edge (sensible for all diagrams except the
-        "hub" and "grid" ones), and the containers enclosing such a node  */
-    if (diagram.onlyConnected === true && type !== "hub" && type !== "grid") {
-        const connected = endsOf(edges)
-        for (const node of Array.from(connected))
-            for (let p = nesting.parentOf.get(node); p !== undefined; p = nesting.parentOf.get(p))
-                connected.add(p)
-        nodes = nodes.filter((node) => connected.has(node))
-    }
-
-    /*  a "matrix" diagram keeps a container as a row and column only
-        where it takes part in the relation itself, as a mere grouping
-        object (like a requirement group) would yield an empty row and
-        column, while it still names the partition of its members  */
-    if (type === "matrix") {
-        const ends = endsOf(edges)
-        nodes = nodes.filter((node) => !nesting.containers.has(node) || ends.has(node))
-    }
-
-    /*  a "petri" diagram takes the objects matching its "places" patterns
-        as its places and all other nodes as its transitions (without
-        "places", Gradia infers them from the arcs), where the "tokens"
-        and "capacity" options name properties of the places  */
-    let places: Set<SpecObject> | undefined
-    if (type === "petri" && diagram.places !== undefined) {
-        places = new Set(resolvePatterns(index, errors, diagram.places, "places"))
-        validatePetri(ctx, diagram, nodes, edges, places, errors)
-    }
-    else
-        for (const field of [ "places", "tokens", "capacity" ] as const)
-            if (diagram[field] !== undefined)
-                errors.push({ reason: type === "petri" ?
-                    `"petri" diagram cannot carry a "${field}" configuration without a "places" one` :
-                    `"${type}" diagram cannot carry a "${field}" configuration` })
-
-    /*  a "gantt" diagram takes the nodes as its tasks (a node without a
-        duration being a milestone) and the edges as their dependencies,
-        where the "duration" and "start" options name properties of the tasks  */
-    if (type === "gantt")
-        validateGantt(ctx, diagram, nodes, edges, errors)
-    else
-        for (const field of [ "duration", "start" ] as const)
-            if (diagram[field] !== undefined)
-                errors.push({ reason: `"${type}" diagram cannot carry a "${field}" configuration` })
+    /*  filter the nodes and validate the type-specific options  */
+    nodes = filterNodes(diagram, type, nodes, edges, nesting)
+    const places = validateOptions(ctx, diagram, type, nodes, edges, errors)
     if (errors.length > 0)
         return { type, errors }
 

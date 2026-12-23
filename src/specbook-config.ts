@@ -507,8 +507,19 @@ export const loadConfig = (files: string[]): { config?: Schema, diagnostics: Dia
                 severity: "error",
                 message:  "invalid YAML syntax: " + err.message.replace(/ at line \d+, column \d+(?::\n[\s\S]*)?$/, "")
             })
-        if (doc.errors.length === 0)
+        if (doc.errors.length > 0)
+            continue
+
+        /*  convert the document, which still fails on an unresolved or
+            an excessively expanded alias  */
+        try {
             docs.push({ file, doc, lines, raw: doc.toJS() })
+        }
+        catch (err) {
+            diagnostics.push({ file, line: 1, column: 1, severity: "error",
+                message: "invalid YAML content: " +
+                    (err instanceof Error ? err.message : String(err)) })
+        }
     }
     const overlaps = overlapsOf(docs)
     const origins  = originsOf(docs)

@@ -21,9 +21,9 @@ type Rule = { matcher: (p: string) => boolean, negated: boolean, dirOnly: boolea
     relative to the working tree root, and "nocase" folds the case of
     the pattern like Git does under "core.ignoreCase"  */
 const compileRule = (line: string, base: string, nocase: boolean): Rule | null => {
-    /*  Git drops the trailing whitespace only (unless a backslash
-        escapes it), while a leading one is part of the pattern  */
-    let pattern = line.replace(/(?<!\\)\s+$/, "")
+    /*  Git drops the trailing spaces only (unless a backslash escapes
+        them), while any other whitespace is part of the pattern  */
+    let pattern = line.replace(/(?<!\\) +$/, "")
     if (pattern === "" || pattern.startsWith("#"))
         return null
     let negated = false
@@ -54,8 +54,14 @@ const compileRule = (line: string, base: string, nocase: boolean): Rule | null =
 
     /*  a negated character class is "[!...]" in the wildmatch of Git,
         while picomatch knows the "[^...]" spelling only  */
-    pattern = pattern.replace(/\[!/g, "[^")
-    const glob    = anchored ? (base === "" ? pattern : `${base}/${pattern}`) : `**/${pattern}`
+    pattern = pattern.replace(/\\.|\[!/g, (m) => m === "[!" ? "[^" : m)
+
+    /*  Git takes parentheses, braces, pipes, double quotes, and plus signs
+        literally, while picomatch interprets them even with its extensions
+        disabled, and the base directory is a literal path, never a pattern  */
+    pattern = pattern.replace(/\\.|[(){}|"+]/g, (m) => m.length > 1 ? m : `\\${m}`)
+    const prefix  = base.replace(/[\\*?[\](){}|"!+@]/g, "\\$&")
+    const glob    = anchored ? (base === "" ? pattern : `${prefix}/${pattern}`) : `**/${pattern}`
     const isMatch = picomatch(glob, { dot: true, nobrace: true, noextglob: true, nonegate: true, nocase })
     return { matcher: isMatch, negated, dirOnly }
 }

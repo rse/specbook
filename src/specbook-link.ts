@@ -11,11 +11,11 @@ export const referenceRegex = /\[\[([^[\]]+)\]\]/g
 
 /*  the fenced code blocks of a Markdown text (from the opening fence line
     up to the closing fence line, or to the end of an unclosed one)  */
-const fenceRegex = /^[ \t]*(`{3,}|~{3,})[^\n]*(?:\n[\s\S]*?(?:\n[ \t]*\1[`~]*[ \t]*(?=\n|$)|(?![\s\S]))|(?![\s\S]))/gm
+const fenceRegex = /^[ \t]*(`{3,}(?![^\n]*`)|~{3,})[^\n]*(?:\n[\s\S]*?(?:\n[ \t]*\1[`~]*[ \t]*(?=\n|$)|(?![\s\S]))|(?![\s\S]))/gm
 
 /*  the inline code spans of a Markdown text (a backtick run up to the
-    next backtick run of the same length)  */
-const spanRegex = /(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g
+    next backtick run of the same length within the same paragraph)  */
+const spanRegex = /(?<!`)(`+)(?!`)(?:(?!\n[ \t]*\n)[\s\S])*?(?<!`)\1(?!`)/g
 
 /*  apply a transformation to the parts of a text outside of its fenced
     code blocks and inline code spans, which stay verbatim, as code

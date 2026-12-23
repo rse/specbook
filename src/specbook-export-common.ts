@@ -419,13 +419,17 @@ export const imageDark = (content: string, rasters?: Map<string, boolean>): Dark
     first embedded image of the LOGO property of the title object -- the light
     variant of a "{theme}" reference -- and falling back onto the built-in
     SpecBook logo (for use in isolated rendering contexts, like the print
-    header/footer, which load no external resources and are always light)  */
-export const documentLogo = (specification: Spec): string => {
+    header/footer, which load no external resources and are always light),
+    where "images" maps the embedded contents onto their optimized images (a
+    PDF page onto its converted SVG) and a non-image content falls back, too  */
+export const documentLogo = (specification: Spec, images?: Map<string, string>): string => {
     const content = titleObject(specification)
         ?.properties.find((property) => property.key === "LOGO")?.embedding?.[0]
     if (content === undefined || content === "")
         return fallbackLogo("light")
-    const plain = darkMark(content).content
+    const plain = darkMark(images?.get(content) ?? content).content
+    if (plain.startsWith("data:") && !plain.startsWith("data:image/"))
+        return fallbackLogo("light")
     return plain.startsWith("data:") ? plain :
         `data:image/svg+xml;base64,${Buffer.from(plain, "utf8").toString("base64")}`
 }

@@ -233,7 +233,7 @@ export const foldScript = (standins: boolean, textless: boolean) => textframe`
                 if (cells.length < 2)
                     return
                 const owner   = table.classList.contains("chunks") ? table.parentElement.closest("table") : table
-                const percent = Number(owner?.getAttribute("data-fold-height")) || cellHeight
+                const percent = Number(owner?.getAttribute("data-fold-height") ?? cellHeight)
                 const heights = cells.map((cell) => height(cell))
                 cells.forEach((cell, i) => {
                     const other = Math.max(...heights.filter((_, j) => j !== i))
@@ -379,7 +379,13 @@ export const foldScript = (standins: boolean, textless: boolean) => textframe`
                 schedule()
                 return
             }
+
+            /*  reveal the objects hidden by the artifact filter for the
+                measuring (unpainted), as hidden cells have no height  */
+            const hidden = document.querySelectorAll(".filter-hide")
+            hidden.forEach((el) => { el.classList.remove("filter-hide") })
             layout()
+            hidden.forEach((el) => { el.classList.add("filter-hide") })
             sync()
         }
         const schedule = () => {
@@ -420,7 +426,7 @@ export const lineChars = 140
     25% of it, where the empty cells and the ones carrying further cells
     or a diagram take no part at all  */
 export const omitLong = (omit: Set<OmitAspect> | null,
-    cells: nunjucks.runtime.SafeString[], shares: number[], percent = 0) => {
+    cells: nunjucks.runtime.SafeString[], shares: number[], percent = cellHeightDefault) => {
     if (omit?.has("text:long") !== true)
         return cells
     const htmls   = cells.map(String)
@@ -433,8 +439,7 @@ export const omitLong = (omit: Set<OmitAspect> | null,
         html.split(/<\/(?:p|li|div|pre)>|<br\s*\/?>/)
             .reduce((sum, block) => sum + Math.ceil(textLen(block) / chars[i]), 0))
     return htmls.map((html, i) => {
-        const other = Math.max(...lines.filter((_, j) => j !== i)) *
-            (1 + (percent > 0 ? percent : cellHeightDefault) / 100)
+        const other = Math.max(...lines.filter((_, j) => j !== i)) * (1 + percent / 100)
         const limit = Math.floor(other) * chars[i] - " [...]".length
         if (lines[i] === 0 || lines[i] <= other || limit <= 0 || limit > lengths[i] * (1 - cellGainMin / 100))
             return cells[i]

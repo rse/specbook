@@ -805,8 +805,9 @@ true` additionally derives a containment edge from every node object to
 each of its child objects which is part of the node set.
 
 This is what turns a parent object into the hub of its own children. A
-`grid` is edge-less by definition and hence accepts neither `edges` nor
-`hierarchy`.
+`grid` is edge-less by definition and hence accepts neither `links`,
+`edges`, `hierarchy`, `deep`, `descend`, `reverse`, `labeled`, nor
+`onlyConnected`.
 
 ### Diagrams
 
@@ -887,7 +888,8 @@ of its messages, lined up in the order the messages first involve
 them (unless `nodes` restricts them), so `local: true` usually
 restricts the messages onto the own subtree. A `sequence` diagram
 derives no reference edges and hence accepts neither `links`,
-`hierarchy`, `deep`, `labeled`, `nest`, nor `ordered`, while `edgeKind`,
+`hierarchy`, `deep`, `descend`, `reverse`, `labeled`, `nest`, nor
+`ordered`, while `edgeKind`,
 `edgeDuration`, and `edgeTime` apply to it alone. Its messages are
 validated, each violation reported on its edge object: a participant is
 created only by the first message it takes part in, takes part in no
@@ -939,7 +941,8 @@ node-to-center edge, its `outbound` value onto a center-to-node edge,
 and its `both` value onto both edges, each optionally named by the value
 of the `labeled` property.
 
-`onlyConnected` drops the edge-less nodes of a `graph`, `collapse`
+`onlyConnected` drops the edge-less nodes of a diagram (except of a
+`hub` or `grid`), `collapse`
 (default: `true`) omits a degenerated diagram consisting of a single
 node only, `qualified` labels every node with its object kind,
 `properties` lists the property names whose values are attached to the
@@ -1051,8 +1054,9 @@ SpecBook SPEC Meta Model
 
 ### Structure
 
-This meta model defines which domain-specific objects are allowed in a
-*Specification*.
+This meta model defines the generic structure of every *Specification*,
+whatever its domain: artifacts holding trees of objects, which carry
+descriptions and properties.
 
 ```ts
 type Spec = {

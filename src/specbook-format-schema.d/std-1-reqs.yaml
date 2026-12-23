@@ -750,7 +750,7 @@
                     desc: >
                         Comma-separated references to the FUNCTIONAL-REQUIREMENTS objects whose
                         capability the requirement bounds or constrains.
-                    value: list([[FR.*]])
+                    value: list([[FR.REQUIREMENT:*]])
                     optional: true
                 -   name: PREMISES
                     desc: >
@@ -870,7 +870,7 @@
                     desc: >
                         Comma-separated references to the FUNCTIONAL-REQUIREMENTS or
                         NON-FUNCTIONAL-REQUIREMENTS objects the rule constrains.
-                    value: list([[FR.*]], [[NR.*]])
+                    value: list([[FR.REQUIREMENT:*]], [[NR.REQUIREMENT:*]])
                     optional: true
                 -   name: PREMISES
                     desc: >
@@ -1148,7 +1148,7 @@
                         Comma-separated references to the FUNCTIONAL-REQUIREMENTS objects the use
                         case exercises, i.e. whose behavior its scenarios walk through, so that every
                         Functional Requirement is exercised by at least one use case.
-                    value: list([[FR.*]])
+                    value: list([[FR.REQUIREMENT:*]])
                     optional: true
                 -   name: RULES
                     desc: >

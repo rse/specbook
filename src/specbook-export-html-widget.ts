@@ -326,7 +326,7 @@ export const tocPanelScript = textframe`
         const panel   = document.querySelector("nav.toc-panel")
         const list    = panel.querySelector("div.toc-list")
         const links   = Array.from(panel.querySelectorAll("a"))
-        const targets = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))))
+        const targets = links.map((a) => document.getElementById(a.getAttribute("href").slice(1)))
         let active = null
         const reveal = () => {
             const top = active.getBoundingClientRect().top - list.getBoundingClientRect().top
@@ -522,8 +522,8 @@ const infoPopupScript = textframe`
                 carries the instance popup attributes  */
             let source = el
             if (!el.hasAttribute("data-info") && !el.hasAttribute("data-info-spec")) {
-                const target = document.getElementById(
-                    decodeURIComponent((el.getAttribute("href") ?? "").replace(/^#/, "")))
+                const id     = (el.getAttribute("href") ?? "").replace(/^#/, "")
+                const target = document.getElementById(id) ?? document.getElementById(decodeURIComponent(id))
                 source = target === null ? null :
                     (target.hasAttribute("data-info-spec") ? target : target.querySelector("[data-info-spec]"))
                 if (source === null)
@@ -734,8 +734,7 @@ const artifactFilterScript = textframe`
                 all artifacts, is hidden by the stylesheet)  */
             document.querySelectorAll("nav.toc table tr, nav.toc-panel div.toc-list li").forEach((entry) => {
                 const link   = entry.querySelector(":scope > a, :scope > td > a")
-                const target = link !== null ?
-                    document.getElementById(decodeURIComponent(link.hash.slice(1))) : null
+                const target = link !== null ? document.getElementById(link.getAttribute("href").slice(1)) : null
                 if (target !== null && (target.closest(".filter-hide") !== null || target.closest("nav.doc") !== null))
                     entry.classList.add("filter-hide")
             })
@@ -767,8 +766,8 @@ const artifactFilterScript = textframe`
             const link = event.target.closest("a[href^='#']")
             if (link === null || active.size === 0)
                 return
-            const target = document.getElementById(
-                decodeURIComponent((link.getAttribute("href") ?? "").slice(1)))
+            const id     = link.getAttribute("href").slice(1)
+            const target = document.getElementById(id) ?? document.getElementById(decodeURIComponent(id))
             if (target === null || target.closest(".filter-hide") === null)
                 return
             active.clear()

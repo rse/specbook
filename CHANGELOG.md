@@ -13,6 +13,66 @@ ChangeLog
     The artifact kind graphs and the hub diagrams of the `-S`/`--schema` document draw an edge to
     every target of a reference instead of to the first one only.
 
+-   BUGFIX [code]: Anchors of Non-ASCII Names
+    Keeps all Unicode letters and digits in the derived ids, so Cyrillic, Greek, or CJK names no
+    longer collide (while the derived anchors of names with umlauts change, like `übersicht`).
+
+-   BUGFIX [code]: HTML Export Widget Corrections
+    Honors `maxCellHeight: 0`, keeps the text folds of filtered rows, badges values by their own
+    schema property, accepts a `%` in object ids, and hides an open overlay in print.
+
+-   BUGFIX [code]: Markdown and Schema Configuration Export Corrections
+    Keeps the blank lines of fenced code blocks in the Markdown export, and the numbering and
+    dashes behind inline code spans in the descriptions of the `-S`/`--schema` document.
+
+-   BUGFIX [code]: Unresolved YAML Aliases and Rationale Embeddings
+    Reports an unresolvable YAML alias in the schema or project configuration with its file, and
+    warns about an embedding inside a rationale, which was silently lost before.
+
+-   BUGFIX [code]: Remote Reference and Watch Freshness
+    Notices new npm versions in long-running processes, expands `${VAR?}` in `.npmrc` files like
+    npm, and no longer repeats a failed re-export of `--watch`/`preview` every 30 seconds.
+
+-   BUGFIX [code]: Literal Characters in Git Exclude Rules
+    Takes parentheses, braces, pipes, double quotes, plus signs, trailing tabs, and an escaped
+    `\[!` in the `-g`/`--gitignore` rules literally, exactly like Git.
+
+-   BUGFIX [code]: Standard Schema Configuration Constraints
+    Accepts `AMQP` interfaces, rejects cyclic `DIALOG-PATTERN` compositions, limits four
+    properties to `REQUIREMENT` targets, and shows the patterns in the principle hub diagrams.
+
+-   BUGFIX [code, docs]: Schema Configuration and Option Descriptions
+    Corrects the lists, the `X..Y` ranges, and the artifact names in the bundled schema
+    configurations, and the descriptions of `onlyConnected` and the MCP option `gitignore`.
+
+-   BUGFIX [code]: Coverage, Code Spans, and Logo in HTML/PDF Export
+    Shows the reference coverage of objects rendered as table rows, no longer breaks code spans
+    inside operators like `>=`, and converts a PDF page `LOGO` for the PDF page header, too.
+
+-   BUGFIX [code]: Reference, Base Directory, and Git Ref Parsing
+    Checks the references behind a leading three-backtick code span, expands brace-only `-b`
+    patterns like `spec/{a,b}`, and fetches `github:` refs carrying a `#` correctly.
+
+-   BUGFIX [code]: Closed Pipes, Re-Created Files, Repeated Kinds, and Gantt Order
+    Ends silently on a closed output pipe, notices re-created files on `--watch` at once, exports
+    kinds occurring three times with `--schema`, and orders nested `gantt` tasks by document.
+
+-   BUGFIX [code]: Standard Schema Configuration Hub Diagrams and Constraints
+    Shows all related objects in the API, UI, and architecture hub diagrams, limits seven more
+    properties to `REQUIREMENT` targets, and rejects cyclic `BASE` references of a `TYPE`.
+
+-   BUGFIX [docs]: Meta Model and Rejected Diagram Fields
+    Corrects the introduction of the SPEC meta model and completes the lists of the fields a
+    `grid` and a `sequence` diagram reject in the format description.
+
+-   REFACTOR [code]: Split Schema Configuration Generator
+    Splits the generator of the `-S`/`--schema` document along its phases and shares the
+    duplicated property lists of the meta schema configuration through YAML aliases.
+
+-   REFACTOR [code]: Split Diagram Derivation and Share Font Face Rules
+    Splits the over-long diagram derivation along its selection, filtering, and validation steps
+    and generates the font faces of the HTML export through a single stylesheet mixin.
+
 1.6.7 (2026-12-15)
 ------------------
 

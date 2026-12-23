@@ -52,7 +52,8 @@
             diagram:
                 type: hub
                 center: self
-                nodes: "[[INTERFACE:*]], [[TYPE:*]], [[ENDPOINT:*]], [[FV.COMPONENT:*]]"
+                nodes: "[[INTERFACE:*]], [[PERSONA:*]], [[TYPE:*]], [[ENDPOINT:*]], [[CV.ENTITY:*]],
+                    [[FV.COMPONENT:*]], [[TACTIC:*]], [[DECISION:*]], [[CODE-PATTERN:*]]"
                 labeled: true
                 qualified: true
                 config:
@@ -66,11 +67,12 @@
                         -   `gRPC`:      Protocol Buffers-based remote procedure calls.
                         -   `WebSocket`: Messages exchanged over a WebSocket connection.
                         -   `MQTT`:      Messages published to and subscribed from MQTT topics.
+                        -   `AMQP`:      Messages exchanged through AMQP exchanges and queues.
                         -   `MCP`:       Tools, resources, and prompts of a Model Context Protocol server.
                         -   `CLI`:       Commands, options, and arguments of a command-line program.
                         -   `Library`:   Functions, methods, and classes of a programming language library.
                         -   `Custom`:    Any other kind of interface, explained in the description.
-                    value: enum(REST,GraphQL,gRPC,WebSocket,MQTT,MCP,CLI,Library,Custom)
+                    value: enum(REST,GraphQL,gRPC,WebSocket,MQTT,AMQP,MCP,CLI,Library,Custom)
                 -   name: DIRECTION
                     desc: >
                         Whether the interface is `Provided` by the solution to its consumers or
@@ -100,9 +102,9 @@
     id: ID
     file: 15-APIS-ID-Interface-Datatypes.md
     desc: >
-        The named data types exchanged through the machine-facing interfaces of the INTERFACES
-        artifact, modeled generically for all kinds of interfaces: a type is either an object
-        type composed of fields or a scalar, enumeration, alias, or union type, carries the fixed
+        The named data types exchanged through the machine-facing interfaces of the
+        INTERFACE-MODEL artifact, modeled generically for all kinds of interfaces: a type is
+        either an object type composed of fields or a scalar, enumeration, alias, or union type, carries the fixed
         values agreed upon as its constants, and references the interfaces it is exchanged
         through, so that one type serves several interfaces. The artifact is absent when the
         solution neither provides nor requires any machine-facing interface.
@@ -146,7 +148,7 @@
             diagram:
                 type: hub
                 center: self
-                nodes: "[[TYPE:*]], [[INTERFACE:*]], [[ENDPOINT:*]]"
+                nodes: "[[TYPE:*]], [[DM.ENTITY:*]], [[INTERFACE:*]], [[ENDPOINT:*]], [[DECISION:*]]"
                 deep: true
                 labeled: true
                 qualified: true
@@ -172,6 +174,7 @@
                         comma-separated alternatives form a named union type; omitted for
                         an object type composed of fields.
                     value: list([[TYPE:*]], /^(?:boolean|string|text|integer|float|decimal|uuid|bytes|date|time|datetime|duration|any|enum\((?:[A-Za-z0-9_-]+)(?:,\s*[A-Za-z0-9_-]+)*\))$/)
+                    acyclic: true
                     optional: true
                 -   name: EXTENDS
                     desc: >
@@ -319,7 +322,7 @@
                 type: hub
                 center: self
                 nodes: "[[ENDPOINT:*]], [[TYPE:*]], [[CONSTANT:*]], [[INTERFACE:*]],
-                    [[PERMISSION:*]]"
+                    [[PERMISSION:*]], [[USE-CASE:*]], [[DECISION:*]], [[CODE-PATTERN:*]]"
                 deep: true
                 labeled: true
                 qualified: true
@@ -328,7 +331,7 @@
                     size-node-height-scale: 1.75
             props:
                 -   name: INTERFACE
-                    desc: The INTERFACES object the endpoint belongs to and is addressed within.
+                    desc: The INTERFACE-MODEL object the endpoint belongs to and is addressed within.
                     value: "[[INTERFACE:*]]"
                 -   name: PERMISSIONS
                     desc: >
@@ -404,14 +407,14 @@
                             value: /^-{0,2}[A-Za-z_][A-Za-z0-9_-]*(?:,\s*-{0,2}[A-Za-z_][A-Za-z0-9_-]*)*$/
                             optional: true
                         -   name: ARITY
-                            desc: >
+                            desc: |
                                 The arity (cardinality) of the option:
                                 -   `0..1` or `?` for zero or one ("optional", the default)
                                 -   `1` for exactly one ("mandatory")
                                 -   `0..n` or `*` for zero or more
                                 -   `1..n` or `+` for one or more
                                 -   `{X}` or `X` for an exact number X
-                                -   `{X,Y}` or `X...Y` for a range from X to Y
+                                -   `{X,Y}` or `X..Y` for a range from X to Y
                             value: /^(?:\?|\*|\+|\{\d+(?:,\d+)?\}|1|0\.\.1|0\.\.n|1\.\.n|\d+|\d+\.\.\d+)$/
                             optional: true
                         -   name: DEFAULT
@@ -447,14 +450,14 @@
                                 alternatives form a union type.
                             value: list([[TYPE:*]], /^(?:boolean|string|text|integer|float|decimal|uuid|bytes|date|time|datetime|duration|any|enum\((?:[A-Za-z0-9_-]+)(?:,\s*[A-Za-z0-9_-]+)*\))$/)
                         -   name: ARITY
-                            desc: >
+                            desc: |
                                 The arity (cardinality) of the argument:
                                 -   `0..1` or `?` for zero or one ("optional", the default)
                                 -   `1` for exactly one ("mandatory")
                                 -   `0..n` or `*` for zero or more
                                 -   `1..n` or `+` for one or more
                                 -   `{X}` or `X` for an exact number X
-                                -   `{X,Y}` or `X...Y` for a range from X to Y
+                                -   `{X,Y}` or `X..Y` for a range from X to Y
                             value: /^(?:\?|\*|\+|\{\d+(?:,\d+)?\}|1|0\.\.1|0\.\.n|1\.\.n|\d+|\d+\.\.\d+)$/
                             optional: true
                         -   name: DEFAULT
@@ -491,14 +494,14 @@
                                 alternatives form a union type.
                             value: list([[TYPE:*]], /^(?:boolean|string|text|integer|float|decimal|uuid|bytes|date|time|datetime|duration|any|enum\((?:[A-Za-z0-9_-]+)(?:,\s*[A-Za-z0-9_-]+)*\))$/)
                         -   name: ARITY
-                            desc: >
+                            desc: |
                                 The arity (cardinality) of the result:
                                 -   `0..1` or `?` for zero or one ("optional", the default)
                                 -   `1` for exactly one ("mandatory")
                                 -   `0..n` or `*` for zero or more
                                 -   `1..n` or `+` for one or more
                                 -   `{X}` or `X` for an exact number X
-                                -   `{X,Y}` or `X...Y` for a range from X to Y
+                                -   `{X,Y}` or `X..Y` for a range from X to Y
                             value: /^(?:\?|\*|\+|\{\d+(?:,\d+)?\}|1|0\.\.1|0\.\.n|1\.\.n|\d+|\d+\.\.\d+)$/
                             optional: true
                         -   name: CONSTRAINT

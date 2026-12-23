@@ -340,8 +340,7 @@
         const hidden = []
         document.querySelectorAll("nav.toc table tr, nav.toc-panel div.toc-list li").forEach((entry) => {
             const link   = entry.querySelector(":scope > a, :scope > td > a")
-            const target = link !== null ?
-                document.getElementById(decodeURIComponent(link.hash.slice(1))) : null
+            const target = link !== null ? document.getElementById(link.getAttribute("href").slice(1)) : null
             if (target === null || target.getClientRects().length === 0)
                 hidden.push(entry)
         })
@@ -387,8 +386,8 @@
         const link = event.target.closest("a[href^='#']")
         if (link === null || !document.body.classList.contains("searching"))
             return
-        const target = document.getElementById(
-            decodeURIComponent((link.getAttribute("href") ?? "").slice(1)))
+        const id     = link.getAttribute("href").slice(1)
+        const target = document.getElementById(id) ?? document.getElementById(decodeURIComponent(id))
         if (target === null || target.closest(".search-hide") === null)
             return
         reset()

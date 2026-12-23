@@ -108,7 +108,7 @@ const parseHeadingText = (raw: string) => {
 
 /*  derive a stable slug identifier from an object name  */
 export const slugify = (text: string): string =>
-    text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")
+    text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "")
 
 /*  extract the plain text lines of a Markdown list item (excluding any
     nested lists), whose body is a "text" token in a tight list, but a
@@ -243,6 +243,13 @@ const embed = (ctx: ParseContext, object: SpecObject, file: string, defs: Map<st
     if (object.description !== undefined) {
         load(object.description, object.description.description, line)
         load(object.description, object.description.elaboration ?? "", line)
+
+        /*  report the embeddings of the rationale, as only the statement
+            and the elaboration carry embeddings  */
+        for (const m of (object.description.rationale ?? "").matchAll(embeddingRegex))
+            if (m[2] === undefined || embeddingFileType(m[2].trim()) !== undefined)
+                ctx.diagnose(file, line, `embedding "${(m[2] ?? m[3]).trim()}" inside rationale ignored ` +
+                    "(place it into a separate paragraph)", "warning")
 
         /*  validate the listing parameters of the fenced code blocks  */
         for (const text of [ object.description.description, object.description.elaboration ?? "" ])
@@ -540,7 +547,7 @@ export const parseFile = (ctx: ParseContext, source: SourceFile): SpecArtifact[]
         else {
             /*  an image definition of the Markdown renderer is the one
                 supported link definition (its SVG kept as-is again,
-                unless marked as inverted on the dark theme)  */
+                unless marked with an explicit dark theme treatment)  */
             const def         = token.type === "def" ? token as Tokens.Def : undefined
             const m           = def?.href.match(embeddingDataRegex) ?? null
             const unsupported = unsupportedTokens[token.type]

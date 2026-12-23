@@ -12,6 +12,8 @@ import type { Schema }
     from "./specbook-format-schema.js"
 import { specDiagrams }
     from "./specbook-diagram.js"
+import { outsideCode }
+    from "./specbook-link.js"
 import { becauseRegex, embeddingRegex, embeddingCount, darkMark, markDark }
     from "./specbook-parse-common.js"
 import { isTitleObject, imageDark }
@@ -229,8 +231,10 @@ export const renderMarkdown = async (specification: Spec,
                 clone.description.elaboration = embedMd(object.description.elaboration,
                     embedding.slice(skip), from, to, fences)
             if (fences.length > 0) {
-                /*  the removed markups leave no empty paragraphs behind  */
-                const collapse = (text: string) => text.replace(/\n[ \t]*(?:\n[ \t]*)+\n/g, "\n\n").trim()
+                /*  the removed markups leave no empty paragraphs behind
+                    (while the blank lines inside of code stay verbatim)  */
+                const collapse = (text: string) => outsideCode(text, (part) =>
+                    part.replace(/\n[ \t]*(?:\n[ \t]*)+\n/g, "\n\n")).trim()
                 clone.description.description = collapse(clone.description.description)
                 clone.description.elaboration = [ collapse(clone.description.elaboration ?? ""), ...fences ]
                     .filter((block) => block !== "").join("\n\n")

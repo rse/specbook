@@ -51,15 +51,22 @@ const codeMd = (text: string): string => {
     code spans (in which a "[[" is plain code): every "[[" and "![" is
     escaped, a line-leading "#" would open a heading, and the unordered
     list items become ordered ones, as the former would be taken for
-    properties, while an inline code span carrying an "![" becomes
-    escaped plain text, as the parser loads an embedding even there  */
-const escapeDesc = (text: string): string =>
-    outsideCode(text.trim().replace(/`([^`\n]*!\[[^`\n]*)`/g, (_, code: string) => escapeMd(code)), (part) => {
-        let counter = 0
+    properties (where just the first part starts at a line begin, as
+    every other one continues the line of its preceding code), while an
+    inline code span carrying an "![" becomes escaped plain text, as the
+    parser loads an embedding even there  */
+const escapeDesc = (text: string): string => {
+    let leading = true
+    let counter = 0
+    return outsideCode(text.trim().replace(/`([^`\n]*!\[[^`\n]*)`/g, (_, code: string) => escapeMd(code)), (part) => {
+        const first = leading
+        leading = false
         return part
             .replace(/\[\[/g, "\\[\\[")
             .replace(/!\[/g, "!\\[")
-            .split("\n").map((line) => {
+            .split("\n").map((line, i) => {
+                if (i === 0 && !first)
+                    return line
                 const item = line.match(/^(\s*)[-*+]\s+(.*)$/)
                 if (item !== null)
                     return `${item[1]}${++counter}.  ${item[2]}`
@@ -68,6 +75,7 @@ const escapeDesc = (text: string): string =>
                 return line.replace(/^(\s*)#/, "$1\\#")
             }).join("\n")
     })
+}
 
 /*  flatten a nested configuration value (an automaton, badge, multiple,
     diagram, or format) into "key=value" pairs, with the nested keys dotted, the
@@ -257,22 +265,33 @@ const titleElaboration =
     "their reference-valued properties as associations labeled with the property and its " +
     "arity, where a referenced artifact or object kind of another artifact appears as a bare class."
 
-/*  generate the Markdown sources of the specification describing a
-    schema configuration (against the meta schema configuration): the
-    title artifact, the reference matrix artifact (across all
-    artifact kinds), and one (recurring) ARTIFACT-KIND artifact per
-    artifact kind, holding one ARTIFACT object per artifact, the
-    OBJECT-KIND objects flat below their artifact (in
-    pre-order, named after their kind, qualified by the parent kind on
-    a collision), and the PROPERTY/REFERENCE objects below the artifacts
-    and object kinds, where the reference patterns of the configuration
-    are resolved at the kind level against a skeleton corpus  */
-const generateSources = (config: Schema, meta: Schema, files: string[],
-    labels: Map<string, string>, origins: ConfigOrigins): SourceFile[] => {
-    const now = new Date()
+/*  append the property values of a meta object (the absent ones left out)  */
+const push = (o: SpecObject, entries: [ string, string | undefined ][]) => {
+    for (const [ key, value ] of entries)
+        if (value !== undefined)
+            o.properties.push({ key, value })
+}
 
-    /*  the ancestor chains and the kind-level reference targets  */
-    const { chains, targetsOfAll } = kindResolution(config, now)
+/*  render a list of reference patterns and a nested configuration value (if any)  */
+const patternsMd = (patterns: string[] | undefined): string | undefined =>
+    patterns !== undefined ? codeMd(patterns.join(", ")) : undefined
+const configMd = (value: unknown): string | undefined =>
+    value !== undefined ? codeMd(flatten(value).join(", ")) : undefined
+
+/*  the meta objects describing a schema configuration: the artifact
+    kinds by their name, the artifacts and object kinds by their schema
+    node, and the properties with their schema node and targets  */
+interface MetaObjects {
+    title:  SpecObject
+    matrix: SpecObject
+    kinds:  Map<string, SpecObject>
+    metas:  Map<SchemaObject, SpecObject>
+    props:  Map<SpecObject, { chain: SchemaObject[], prop: SchemaProperty, targets: SchemaObject[] }>
+}
+
+/*  create the (still undescribed) meta objects of a schema configuration  */
+const metaObjectsOf = (config: Schema, view: Omit<KindView, "metas">): MetaObjects => {
+    const { chains, targetsOfAll } = view
 
     /*  the meta objects: the title, the artifact kinds, the artifacts,
         the object kinds, and the properties, where a property
@@ -311,7 +330,13 @@ const generateSources = (config: Schema, meta: Schema, files: string[],
         const names = new Set<string>()
         const walk = (parent: SchemaObject) => {
             for (const child of parent.children ?? []) {
-                const name = names.has(child.kind) ? `${parent.kind}/${child.kind}` : child.kind
+                /*  qualify the kind by as many of its parent kinds
+                    as its uniqueness within the artifact needs  */
+                const path  = (chains.get(child) ?? [ child ]).map((ancestor) => ancestor.kind)
+                let   depth = 1
+                while (depth < path.length && names.has(path.slice(-depth).join("/")))
+                    depth++
+                const name = path.slice(-depth).join("/")
                 names.add(name)
                 const o = metaObject("OBJECT-KIND", name)
                 metas.set(child, o)
@@ -322,6 +347,28 @@ const generateSources = (config: Schema, meta: Schema, files: string[],
         }
         walk(schema)
     }
+    return { title, matrix, kinds, metas, props }
+}
+
+/*  the meta objects together with their relationships and the
+    renderers of their references and origins  */
+interface MetaCorpus extends KindView, MetaObjects {
+    references: { from: SchemaObject, to: SchemaObject }[]
+    labelsMd:   string
+    ref:        (target: SpecObject, from: SpecObject) => string
+    refs:       (targets: SchemaObject[], from: SpecObject) => string
+    filesOf:    (chain: SchemaObject[], prop?: SchemaProperty) => string[]
+    originOf:   (origin: string[]) => string | undefined
+}
+
+/*  build the meta corpus of a schema configuration  */
+const metaCorpusOf = (config: Schema, files: string[],
+    labels: Map<string, string>, origins: ConfigOrigins): MetaCorpus => {
+    const now     = new Date()
+    const view    = kindResolution(config, now)
+    const objects = metaObjectsOf(config, view)
+    const { chains } = view
+    const { title, matrix, kinds, metas, props } = objects
 
     /*  the reference relationships (one per target), as the pairs of the
         artifacts they lead from and to, where the matrix is present
@@ -348,17 +395,12 @@ const generateSources = (config: Schema, meta: Schema, files: string[],
         origins.get(originKey(chain, prop)) ?? []
     const originOf = (origin: string[]): string | undefined =>
         files.length > 1 && origin.length > 0 ? origin.map((file) => codeMd(labelOf(file))).join(", ") : undefined
+    return { ...view, ...objects, references, labelsMd, ref, refs, filesOf, originOf }
+}
 
-    /*  the property values of a meta object (the absent ones left out)  */
-    const push = (o: SpecObject, entries: [ string, string | undefined ][]) => {
-        for (const [ key, value ] of entries)
-            if (value !== undefined)
-                o.properties.push({ key, value })
-    }
-    const patternsMd = (patterns: string[] | undefined): string | undefined =>
-        patterns !== undefined ? codeMd(patterns.join(", ")) : undefined
-    const configMd = (value: unknown): string | undefined =>
-        value !== undefined ? codeMd(flatten(value).join(", ")) : undefined
+/*  describe the title, the reference matrix, and the artifact kinds  */
+const describeHeads = (config: Schema, corpus: MetaCorpus) => {
+    const { title, matrix, kinds, props, references, labelsMd, refs, filesOf, originOf } = corpus
 
     /*  the title: the document properties and the abstract, where the
         reference relationships are the REFERENCE objects of the document  */
@@ -400,6 +442,11 @@ const generateSources = (config: Schema, meta: Schema, files: string[],
                 `${refs(artifacts, o)}.`
         }
     }
+}
+
+/*  describe the artifacts and object kinds  */
+const describeKinds = (corpus: MetaCorpus) => {
+    const { chains, metas, targetsOfAll, ref, refs, filesOf, originOf } = corpus
 
     /*  the class diagram of an artifact, introduced by its figures: its
         object kinds and associations, plus the other artifacts the
@@ -471,6 +518,11 @@ const generateSources = (config: Schema, meta: Schema, files: string[],
         o.description = { description: escapeDesc(schema.desc ?? `The objects of the kind \`${schema.kind}\`.`),
             elaboration: parts.length > 0 ? parts.join("\n\n") : undefined }
     }
+}
+
+/*  describe the properties and references  */
+const describeProperties = (corpus: MetaCorpus) => {
+    const { props, refs, filesOf, originOf } = corpus
 
     /*  the properties: their constraint, flags, and targets  */
     for (const [ o, { chain, prop, targets } ] of props) {
@@ -488,6 +540,25 @@ const generateSources = (config: Schema, meta: Schema, files: string[],
         ])
         o.description = { description: escapeDesc(prop.desc ?? `The property \`${prop.name}\`.`) }
     }
+}
+
+/*  generate the Markdown sources of the specification describing a
+    schema configuration (against the meta schema configuration): the
+    title artifact, the reference matrix artifact (across all
+    artifact kinds), and one (recurring) ARTIFACT-KIND artifact per
+    artifact kind, holding one ARTIFACT object per artifact, the
+    OBJECT-KIND objects flat below their artifact (in
+    pre-order, named after their kind, qualified by their parent kinds on
+    a collision), and the PROPERTY/REFERENCE objects below the artifacts
+    and object kinds, where the reference patterns of the configuration
+    are resolved at the kind level against a skeleton corpus  */
+const generateSources = (config: Schema, meta: Schema, files: string[],
+    labels: Map<string, string>, origins: ConfigOrigins): SourceFile[] => {
+    const corpus = metaCorpusOf(config, files, labels, origins)
+    const { title, matrix, kinds, references } = corpus
+    describeHeads(config, corpus)
+    describeKinds(corpus)
+    describeProperties(corpus)
 
     /*  render the title artifact, the reference matrix artifact, and the
         (recurring) artifact kind artifacts into the Markdown sources of

@@ -25,6 +25,7 @@ import { renderMarkdown, type MarkdownRebase }
     from "./specbook-export-md.js"
 import { renderHtml, htmlOutline, titlePageObject }
     from "./specbook-export-html.js"
+import { optimizeImages }            from "./specbook-export-image.js"
 import { htmlToPdf, requireBrowser } from "./specbook-export-pdf.js"
 import { literal, type Verbose }     from "./specbook-verbose.js"
 import { specFiles }                 from "./specbook-files.js"
@@ -142,13 +143,18 @@ export const watchSpecification = async (
 
     /*  perform a re-export and re-synchronize the observed files (the
         observed set is replaced before the watcher is fed, as its filter
-        above consults it)  */
+        above consults it, and the snapshot is taken up-front, too, so the
+        scan does not take the change of a failed re-export for a missed one)  */
     const cycle = async () => {
+        times = snapshot(observed)
         const files    = await run()
         const previous = observed
         observed = files
         times    = snapshot(files)
-        watcher.unwatch(previous.filter((file) => !files.includes(file)))
+
+        /*  a vanished Markdown file is still covered by its base directory,
+            while unwatching it would also ignore its later re-creation  */
+        watcher.unwatch(previous.filter((file) => !files.includes(file) && !file.endsWith(".md")))
         watcher.add(files.filter((file) => !previous.includes(file)))
     }
 
@@ -250,8 +256,12 @@ const renderFormat = async (
             theme, so its decoration colors are the light mapping, too  */
         const pass = (tocPages?: Map<string, number>) =>
             renderHtml(specification, config, tocPages, css, { omit: options.omit }, verbose, true)
+
+        /*  the page decoration shows the logo like the title page does,
+            i.e., with a PDF page converted into an image  */
+        const images = await optimizeImages(specification, true, verbose)
         return htmlToPdf(pass,
-            { ...documentTitle(specification), logo: documentLogo(specification) },
+            { ...documentTitle(specification), logo: documentLogo(specification, images) },
             htmlOutline(specification, config), titlePageObject(specification) !== undefined,
             verbose, css, themeMapping(colors, "light"), paper)
     }

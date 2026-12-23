@@ -68,7 +68,7 @@
                         requirement, the small-team premise), so that a maxim is grounded in the
                         forces on the solution rather than in taste alone; omitted for a maxim
                         rooted in the Solution Vision alone.
-                    value: list([[NR.*]], [[PREMISE:*]])
+                    value: list([[NR.REQUIREMENT:*]], [[PREMISE:*]])
                     optional: true
         -   kind: PRINCIPLE
             desc: >
@@ -92,7 +92,7 @@
                 type: hub
                 center: self
                 nodes: "[[MAXIM:*]], [[AT.PRINCIPLE:*]], [[NR.REQUIREMENT:*]], [[PREMISE:*]],
-                    [[TACTIC:*]], [[DECISION:*]], [[ASPECT:*]]"
+                    [[PATTERN:*]], [[TACTIC:*]], [[DECISION:*]], [[ASPECT:*]]"
                 labeled: true
                 qualified: true
                 config:
@@ -113,7 +113,7 @@
                         SOLUTION-PREMISES objects the principle answers beyond the maxims it
                         concretizes (e.g. the availability requirement, the hosting constraint);
                         omitted for a principle grounded in its maxims alone.
-                    value: list([[NR.*]], [[PREMISE:*]])
+                    value: list([[NR.REQUIREMENT:*]], [[PREMISE:*]])
                     optional: true
                 -   name: IMPLICATIONS
                     desc: >
@@ -200,7 +200,7 @@
                         SOLUTION-PREMISES objects the pattern answers beyond the principles it
                         applies (e.g. the scalability requirement, the hosting constraint); omitted
                         for a pattern grounded in its principles alone.
-                    value: list([[NR.*]], [[PREMISE:*]])
+                    value: list([[NR.REQUIREMENT:*]], [[PREMISE:*]])
                     optional: true
                 -   name: USES
                     desc: >
@@ -419,7 +419,7 @@
                 center: self
                 nodes: "[[FV.COMPONENT:*]], [[INTERACTION:*]], [[FR.REQUIREMENT:*]], [[PATTERN:*]],
                     [[INTERFACE:*]], [[DM.ENTITY:*]], [[UNIT:*]], [[NODE:*]], [[CONCERN:*]],
-                    [[TACTIC:*]], [[DECISION:*]], [[CODE-PATTERN:*]]"
+                    [[TS.TIER:*.COMPONENT:*]], [[TACTIC:*]], [[DECISION:*]], [[CODE-PATTERN:*]]"
                 descend:
                     -   MESSAGE
                 labeled: true
@@ -457,7 +457,7 @@
                         Comma-separated references to the FUNCTIONAL-REQUIREMENTS objects the
                         component realizes, i.e. whose capability its functionality delivers, so
                         that every Functional Requirement is owned by at least one component.
-                    value: list([[FR.*]])
+                    value: list([[FR.REQUIREMENT:*]])
                     optional: true
                 -   name: PATTERNS
                     desc: >
@@ -700,7 +700,8 @@
             diagram:
                 type: hub
                 center: self
-                nodes: "[[UNIT:*]], [[RESOURCE:*]], [[FV.COMPONENT:*]], [[NODE:*]], [[TACTIC:*]], [[DECISION:*]]"
+                nodes: "[[UNIT:*]], [[RESOURCE:*]], [[FV.COMPONENT:*]], [[NODE:*]], [[CONCERN:*]],
+                    [[TACTIC:*]], [[DECISION:*]], [[CODE-PATTERN:*]]"
                 labeled: true
                 qualified: true
                 properties:
@@ -1262,7 +1263,8 @@
             diagram:
                 type: hub
                 center: self
-                nodes: "[[DV.TIER:*]], [[NODE:*]], [[TACTIC:*]], [[DECISION:*]]"
+                nodes: "[[DV.TIER:*]], [[TS.TIER:*]], [[NODE:*]], [[CONCERN:*]], [[TACTIC:*]],
+                    [[DECISION:*]]"
                 labeled: true
                 qualified: true
                 properties:
@@ -1313,7 +1315,7 @@
             diagram:
                 type: hub
                 center: self
-                nodes: "[[AREA:*]], [[NODE:*]], [[TACTIC:*]], [[DECISION:*]]"
+                nodes: "[[AREA:*]], [[NODE:*]], [[CONCERN:*]], [[TACTIC:*]], [[DECISION:*]]"
                 labeled: true
                 qualified: true
                 properties:
@@ -1340,7 +1342,7 @@
             diagram:
                 type: hub
                 center: self
-                nodes: "[[NETWORK:*]], [[NODE:*]], [[TACTIC:*]], [[DECISION:*]]"
+                nodes: "[[NETWORK:*]], [[NODE:*]], [[CONCERN:*]], [[TACTIC:*]], [[DECISION:*]]"
                 labeled: true
                 qualified: true
                 properties:
@@ -1524,7 +1526,8 @@
                 type: hub
                 center: self
                 nodes: "[[CONCERN:*]], [[NR.REQUIREMENT:*]], [[PERSONA:*]], [[TACTIC:*]],
-                    [[FV.COMPONENT:*]], [[UNIT:*]], [[NODE:*]], [[DM.ENTITY:*]],
+                    [[FV.COMPONENT:*]], [[UNIT:*]], [[DV.TIER:*]], [[AREA:*]], [[NODE:*]],
+                    [[NETWORK:*]], [[DM.ENTITY:*]],
                     [[TS.TIER:*.COMPONENT:*]]"
                 labeled: true
                 qualified: true
@@ -1576,7 +1579,7 @@
                         Comma-separated references to the NON-FUNCTIONAL-REQUIREMENTS objects the
                         procedure fulfills (e.g. a recovery objective, a retention obligation);
                         omitted when the concern fulfills no stated requirement.
-                    value: list([[NR.*]])
+                    value: list([[NR.REQUIREMENT:*]])
                     optional: true
                 -   name: ELEMENTS
                     desc: >
@@ -1652,7 +1655,8 @@
                 type: hub
                 center: self
                 nodes: "[[TACTIC:*]], [[NR.REQUIREMENT:*]], [[MAXIM:*]], [[AT.PRINCIPLE:*]],
-                    [[PATTERN:*]], [[FV.COMPONENT:*]], [[UNIT:*]], [[ASPECT:*]], [[NODE:*]],
+                    [[PATTERN:*]], [[FV.COMPONENT:*]], [[UNIT:*]], [[ASPECT:*]], [[DV.TIER:*]],
+                    [[AREA:*]], [[NODE:*]], [[NETWORK:*]], [[ROLE:*]], [[INTERFACE:*]],
                     [[DM.ENTITY:*]], [[CONCERN:*]], [[DECISION:*]], [[TS.TIER:*.COMPONENT:*]],
                     [[CODE-PATTERN:*]], [[TEST-CASE:*]]"
                 labeled: true
@@ -1683,7 +1687,7 @@
                     desc: >
                         Comma-separated references to the NON-FUNCTIONAL-REQUIREMENTS objects the
                         tactic addresses.
-                    value: list([[NR.*]])
+                    value: list([[NR.REQUIREMENT:*]])
                 -   name: GUIDED-BY
                     desc: >
                         Comma-separated references to the ARCHITECTURE-TENETS objects the
@@ -1874,7 +1878,7 @@
                         forces, at least one is always named, usually a Non-Functional Requirement
                         and only exceptionally a premise alone, and a decision finding no
                         requirement to name reveals a missing one rather than a needless reference.
-                    value: list([[NR.*]], [[PREMISE:*]])
+                    value: list([[NR.REQUIREMENT:*]], [[PREMISE:*]])
                 -   name: GUIDED-BY
                     desc: >
                         Comma-separated references to the ARCHITECTURE-TENETS objects the decision

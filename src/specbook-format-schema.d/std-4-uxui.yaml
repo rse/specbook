@@ -242,7 +242,8 @@
             diagram:
                 type: hub
                 center: self
-                nodes: "[[DIALOG-PATTERN:*]], [[IC.PRINCIPLE:*]], [[STORYBOARD:*]], [[DECISION:*]]"
+                nodes: "[[DIALOG-PATTERN:*]], [[PERSONA:*]], [[IC.PRINCIPLE:*]], [[STORYBOARD:*]],
+                    [[DECISION:*]]"
                 deep: true
                 labeled: true
                 qualified: true
@@ -289,6 +290,7 @@
                         rather than a flat catalogue.
                     value: list([[DIALOG-PATTERN:*]])
                     optional: true
+                    acyclic: true
                 -   name: TRADE-OFF
                     desc: >
                         The liability the pattern accepts in exchange for its benefit, stated so
@@ -335,7 +337,8 @@
             diagram:
                 type: hub
                 center: self
-                nodes: "[[STORYBOARD:*]], [[PERSONA:*]], [[SCENARIO:*]], [[DIALOG-PATTERN:*]], [[MOCKUP:*]]"
+                nodes: "[[STORYBOARD:*]], [[PERSONA:*]], [[SCENARIO:*]], [[DIALOG-PATTERN:*]],
+                    [[MOCKUP:*]], [[DECISION:*]]"
                 deep: true
                 labeled: true
                 qualified: true
@@ -450,7 +453,7 @@
             diagram:
                 type: hub
                 center: self
-                nodes: "[[ELEMENT:*]], [[PERSONA:*]], [[IC.PRINCIPLE:*]], [[MOCKUP:*]]"
+                nodes: "[[ELEMENT:*]], [[PERSONA:*]], [[IC.PRINCIPLE:*]], [[MOCKUP:*]], [[DECISION:*]]"
                 labeled: true
                 qualified: true
                 config:

@@ -7,66 +7,30 @@
 /*  emit standard CSS at-rules only (no legacy vendor prefixes)  */
 vendors = official
 
+/*  a font face of a family, given its style, weight, and WOFF2 file  */
+font-face(family, style, weight, file)
+    @font-face
+        font-family: family
+        font-style: style
+        font-weight: weight
+        src: url("../node_modules/" + file) format("woff2")
+
 /*  Adobe Source Sans 3 font faces  */
-@font-face
-    font-family: "Source Sans 3"
-    font-style: normal
-    font-weight: normal
-    src: url("../node_modules/source-sans/WOFF2/TTF/SourceSans3-Regular.ttf.woff2") format("woff2")
-@font-face
-    font-family: "Source Sans 3"
-    font-style: italic
-    font-weight: normal
-    src: url("../node_modules/source-sans/WOFF2/TTF/SourceSans3-It.ttf.woff2") format("woff2")
-@font-face
-    font-family: "Source Sans 3"
-    font-style: normal
-    font-weight: 600
-    src: url("../node_modules/source-sans/WOFF2/TTF/SourceSans3-Semibold.ttf.woff2") format("woff2")
-@font-face
-    font-family: "Source Sans 3"
-    font-style: italic
-    font-weight: 600
-    src: url("../node_modules/source-sans/WOFF2/TTF/SourceSans3-SemiboldIt.ttf.woff2") format("woff2")
-@font-face
-    font-family: "Source Sans 3"
-    font-style: normal
-    font-weight: bold
-    src: url("../node_modules/source-sans/WOFF2/TTF/SourceSans3-Bold.ttf.woff2") format("woff2")
-@font-face
-    font-family: "Source Sans 3"
-    font-style: italic
-    font-weight: bold
-    src: url("../node_modules/source-sans/WOFF2/TTF/SourceSans3-BoldIt.ttf.woff2") format("woff2")
+font-face("Source Sans 3", normal, normal, "source-sans/WOFF2/TTF/SourceSans3-Regular.ttf.woff2")
+font-face("Source Sans 3", italic, normal, "source-sans/WOFF2/TTF/SourceSans3-It.ttf.woff2")
+font-face("Source Sans 3", normal, 600,    "source-sans/WOFF2/TTF/SourceSans3-Semibold.ttf.woff2")
+font-face("Source Sans 3", italic, 600,    "source-sans/WOFF2/TTF/SourceSans3-SemiboldIt.ttf.woff2")
+font-face("Source Sans 3", normal, bold,   "source-sans/WOFF2/TTF/SourceSans3-Bold.ttf.woff2")
+font-face("Source Sans 3", italic, bold,   "source-sans/WOFF2/TTF/SourceSans3-BoldIt.ttf.woff2")
 
 /*  Noto Sans Symbols font faces  */
-@font-face
-    font-family: "Noto Sans Symbols"
-    font-style: normal
-    font-weight: normal
-    src: url("../node_modules/@fontsource/noto-sans-symbols/files/" + \
-        "noto-sans-symbols-symbols-400-normal.woff2") format("woff2")
+font-face("Noto Sans Symbols", normal, normal, "@fontsource/noto-sans-symbols/files/noto-sans-symbols-symbols-400-normal.woff2")
 
 /*  DejaVu Sans Mono font faces (regular, bold, and italic only, as the
     code listings never combine the bold keywords with the italic comments)  */
-@font-face
-    font-family: "DejaVu Sans Mono"
-    font-style: normal
-    font-weight: normal
-    src: url("../node_modules/@fontsource/dejavu-mono/files/" + \
-        "dejavu-mono-latin-400-normal.woff2") format("woff2")
-@font-face
-    font-family: "DejaVu Sans Mono"
-    font-style: normal
-    font-weight: bold
-    src: url("../node_modules/@fontsource/dejavu-mono/files/" + \
-        "dejavu-mono-latin-700-normal.woff2") format("woff2")
-@font-face
-    font-family: "DejaVu Sans Mono"
-    font-style: italic
-    font-weight: normal
-    src: url("../node_modules/@fontsource/dejavu-mono/files/" + \
-        "dejavu-mono-latin-400-italic.woff2") format("woff2")
+font-face("DejaVu Sans Mono", normal, normal, "@fontsource/dejavu-mono/files/dejavu-mono-latin-400-normal.woff2")
+font-face("DejaVu Sans Mono", normal, bold,   "@fontsource/dejavu-mono/files/dejavu-mono-latin-700-normal.woff2")
+font-face("DejaVu Sans Mono", italic, normal, "@fontsource/dejavu-mono/files/dejavu-mono-latin-400-italic.woff2")
 
 /*  the theme-specific (layer 2) mapping of the export-time generated
     (layer 1) color spreads --theme-color-{base,accent,signal}-{1..32} onto
@@ -415,7 +379,8 @@ div.info-popup.spec a.link-compact
 div.info-popup.spec a.link-compact::before
     color: var(--theme-color-specbook-accent)
 @media print
-    div.info-popup
+    div.info-popup,
+    div.info-popup.open
         display: none
 
 /*  the artifact filter tab (screen-only): the tab between the search
@@ -724,7 +689,8 @@ html.maximized
     overflow: hidden
 @media print
     span.maximize-controls,
-    div.maximize
+    div.maximize,
+    div.maximize.open
         display: none
 
 /*  the connection status tab of the live preview (screen-only): the
